@@ -14,7 +14,7 @@ const mod = await import('data:text/javascript;base64,' + Buffer.from(out.output
 const { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } = mod;
 const errors = [];
 const ids = new Set();
-const files = readdirSync('src/topics').filter((f) => f !== 'index.js' && f !== 'stem-extra.js');
+const files = readdirSync('src/topics').filter((f) => !['index.js', 'stem-extra.js', 'variasi.js'].includes(f));
 if (files.length !== TOPICS.length) errors.push(`Ada ${files.length} file topik tetapi ${TOPICS.length} terdaftar di index.js`);
 for (const t of TOPICS) {
   const where = `[${t.id}]`;
@@ -77,6 +77,12 @@ for (const t of TOPICS) {
       if (p && p.type !== 'select' && (v < p.min || v > p.max)) errors.push(`${w}: preset ${k}=${v} di luar rentang slider`);
     }
     if (q.type === 'mcq' && !(q.answer >= 0 && q.answer < q.options.length)) errors.push(`${w}: indeks jawaban salah`);
+    if (!['mcq', 'num', 'tf', 'multi', 'order', 'match'].includes(q.type)) errors.push(`${w}: tipe soal tidak dikenal: ${q.type}`);
+    if (q.type === 'tf' && typeof q.answer !== 'boolean') errors.push(`${w}: jawaban Benar/Salah harus true/false`);
+    if (q.type === 'multi' && !(Array.isArray(q.answer) && q.answer.length && q.answer.every((k) => k >= 0 && k < q.options.length) && new Set(q.answer).size === q.answer.length)) errors.push(`${w}: jawaban pilih-banyak harus daftar indeks yang valid`);
+    if (q.type === 'order' && !(q.items?.length >= 3 && new Set(q.items).size === q.items.length)) errors.push(`${w}: soal urutkan butuh minimal 3 butir unik`);
+    if (q.type === 'match' && !(q.pairs?.length >= 3 && q.pairs.every((x) => x.length === 2 && x[0] && x[1]) && new Set(q.pairs.map((x) => x[1])).size === q.pairs.length)) errors.push(`${w}: soal pasangkan butuh minimal 3 pasangan dengan jawaban unik`);
+    if (t.subject === 'industri' && t.questions.length > 6 && i === 0) errors.push(`${where} Teknik Industri maksimal 6 soal per topik`);
     if (q.type === 'num' && !(Number.isFinite(q.answer) && q.tolerance >= 0)) errors.push(`${w}: jawaban/toleransi angka tidak valid`);
     if (!q.explain) errors.push(`${w}: pembahasan kosong`);
     if (!STEM[q.stem]) errors.push(`${w}: label STEM (S/T/E/M) wajib diisi`);

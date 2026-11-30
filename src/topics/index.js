@@ -35,6 +35,10 @@ import analisisFundamental from './analisis-fundamental.js';
 import rangkaianLampu from './rangkaian-lampu.js';
 import transmisiTeganganTinggi from './transmisi-tegangan-tinggi.js';
 import motorIot from './motor-iot.js';
+import gerakParabola from './gerak-parabola.js';
+import kecepatanLepas from './kecepatan-lepas.js';
+import titikImpas from './titik-impas.js';
+import penjadwalanMesin from './penjadwalan-mesin.js';
 // Sejarah: bacaan santai (teks + soal pemahaman, tanpa hitungan)
 import sejarah1 from './sejarah-1-awal-manusia.js';
 import sejarah2 from './sejarah-2-peradaban-sungai.js';
@@ -45,20 +49,21 @@ import sejarah6 from './sejarah-6-zaman-revolusi.js';
 import sejarah7 from './sejarah-7-perang-dunia.js';
 import sejarah8 from './sejarah-8-dunia-modern.js';
 import { LABELS, EXTRA } from './stem-extra.js';
+import { PEMULA, VARIASI } from './variasi.js';
 
 export const SUBJECTS = {
-  fisika: { name: 'Fisika', short: 'FIS' },
-  kimia: { name: 'Kimia', short: 'KIM' },
-  biologi: { name: 'Biologi', short: 'BIO' },
-  aerospace: { name: 'Teknik Roket & Antariksa', short: 'AER' },
-  coding: { name: 'Coding & Cloud', short: 'DEV' },
-  industri: { name: 'Teknik Industri', short: 'TI' },
-  semikonduktor: { name: 'Semikonduktor & Chip', short: 'SEM' },
-  siber: { name: 'Keamanan Siber', short: 'SIB' },
-  ekonomi: { name: 'Ekonomi Mikro & Makro', short: 'EKO' },
-  keuangan: { name: 'Pasar Keuangan & Investasi', short: 'FIN' },
-  listrik: { name: 'Teknik Listrik', short: 'LIS' },
-  sejarah: { name: 'Sejarah Dunia Singkat', short: 'SEJ' },
+  fisika: { name: 'Fisika', short: 'FIS', icon: '⚡' },
+  kimia: { name: 'Kimia', short: 'KIM', icon: '⚗️' },
+  biologi: { name: 'Biologi', short: 'BIO', icon: '🌿' },
+  aerospace: { name: 'Teknik Roket & Antariksa', short: 'AER', icon: '🚀' },
+  coding: { name: 'Coding & Cloud', short: 'DEV', icon: '💻' },
+  industri: { name: 'Teknik Industri', short: 'TI', icon: '🏭' },
+  semikonduktor: { name: 'Semikonduktor & Chip', short: 'SEM', icon: '🔬' },
+  siber: { name: 'Keamanan Siber', short: 'SIB', icon: '🛡️' },
+  ekonomi: { name: 'Ekonomi Mikro & Makro', short: 'EKO', icon: '📈' },
+  keuangan: { name: 'Pasar Keuangan & Investasi', short: 'FIN', icon: '💹' },
+  listrik: { name: 'Teknik Listrik', short: 'LIS', icon: '🔌' },
+  sejarah: { name: 'Sejarah Dunia Singkat', short: 'SEJ', icon: '🏛️' },
 };
 
 // Pengelompokan bidang untuk menu dropdown di beranda dan kepala situs.
@@ -92,12 +97,12 @@ export const TAGS = {
 };
 
 const ALL = [
-  panelSurya, turbinAngin, remRegeneratif,
+  panelSurya, turbinAngin, remRegeneratif, gerakParabola,
   hidrogenHijau, emisiBahanBakar, bateraiEv,
   fotosintesis, mikroalga, bioetanol,
-  persamaanRoket, orbitSatelit, gayaDorong,
+  persamaanRoket, orbitSatelit, gayaDorong, kecepatanLepas,
   mesinPenilai, deployVercel, integrasiApi, unduhBertahap,
-  rantaiPasok, stokPengaman, kendaliMutu, ppic, oeeStudiKerja, peramalanPermintaan, antrianLayanan,
+  rantaiPasok, stokPengaman, kendaliMutu, ppic, oeeStudiKerja, peramalanPermintaan, antrianLayanan, titikImpas, penjadwalanMesin,
   rangkaianLampu, transmisiTeganganTinggi, motorIot,
   keseimbanganPasar, pdbInflasi, pilihAset, analisisFundamental,
   fabrikasiWafer, transistorMosfet, fotolitografi,
@@ -112,6 +117,20 @@ for (const t of ALL) {
     ...t.questions.map((q, i) => ({ ...q, stem: q.stem || labels[i] })),
     ...(EXTRA[t.id] || []),
   ];
+}
+
+// Kimia & Biologi dasar versi pemula (soal diganti, progres memakai kunci baru),
+// lalu soal berformat baru (Benar/Salah, pilih banyak, urutkan, pasangkan) di belakang soal lama.
+for (const t of ALL) {
+  const easy = PEMULA[t.id];
+  if (easy) {
+    t.summary = easy.summary;
+    t.questions = easy.questions.map((q) => ({ kind: 'Dasar', ...q }));
+    t.progressKey = `${t.id}-pemula`;
+    t.beginner = true;
+  } else if (VARIASI[t.id]) {
+    t.questions.push(...VARIASI[t.id]);
+  }
 }
 
 export const TOPICS = ALL;

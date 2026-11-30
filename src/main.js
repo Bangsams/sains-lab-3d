@@ -172,7 +172,7 @@ function drawGroups() {
       return `
         <details class="subject" data-subject="${k}"${open ? ' open' : ''}>
           <summary>
-            <span class="subj-name">${esc(SUBJECTS[k].name)}</span>
+            <span class="subj-name"><span class="subj-ico" aria-hidden="true">${SUBJECTS[k].icon || ''}</span>${esc(SUBJECTS[k].name)}</span>
             <span class="subj-meta">${list.length} topik · ${d}/${n} soal benar</span>
             <span class="progress" aria-hidden="true"><span style="width:${n ? (d / n) * 100 : 0}%"></span></span>
           </summary>
@@ -187,10 +187,11 @@ function drawGroups() {
   }));
 }
 
-function card(t) {
+function card(t, ix = 0) {
   const s = solvedCount(pk(t)), n = t.questions.length;
   return `
-    <a class="card" href="#${t.id}" data-subject="${t.subject}">
+    <a class="card${s >= n ? ' done' : ''}" href="#${t.id}" data-subject="${t.subject}" style="--i:${ix}">
+      ${s >= n ? '<span class="pill done">Tuntas ✓</span>' : t.beginner ? '<span class="pill">Ramah pemula</span>' : t.fresh ? '<span class="pill new">Baru</span>' : ''}
       <h3>${esc(t.title)}</h3>
       <p>${esc(t.summary)}</p>
       <span class="tags">${t.tags.map((g) => `<span>${TAGS[g]}</span>`).join('')}${t.lab ? '<span class="lab-tag">Lab kode</span>' : ''}${t.wiring ? '<span class="lab-tag">Lab rangkaian</span>' : ''}${t.reading ? `<span class="read-tag">Bacaan ${t.minutes} menit</span>` : ''}</span>
@@ -248,7 +249,8 @@ function renderTopic(t) {
       <div class="stage" id="stage-slot">
         <div class="stage-tools">
           <button type="button" id="pause">Jeda</button>
-          <button type="button" id="recam">Atur ulang kamera</button>
+          <button type="button" id="recam">Atur ulang<span class="long"> kamera</span></button>
+          <button type="button" id="goquiz" class="m-only">Soal ↓</button>
         </div>
         <p class="stage-hint">Seret untuk memutar · cubit atau gulir untuk zoom</p>
       </div>
@@ -283,7 +285,7 @@ function renderTopic(t) {
         <section role="tabpanel" id="pane-quiz" aria-labelledby="tab-quiz" hidden>
           <label class="field stem-filter"><span>Tampilkan soal</span>
             <select id="stem-filter"><option value="all">Semua (S·T·E·M)</option>${Object.entries(STEM).map(([k, s]) => `<option value="${k}">${k} · ${s.name}</option>`).join('')}</select></label>
-          <ol class="quiz" id="quiz"></ol>
+          <div class="quiz" id="quiz"></div>
           <a class="next" href="#${next.id}">Topik berikutnya: ${esc(next.title)} →</a>
         </section>
       </div>
@@ -304,6 +306,7 @@ function renderTopic(t) {
   });
   tabs.forEach((n) => ($(`#tab-${n}`).onclick = () => show(n)));
   $('[data-go="quiz"]').onclick = () => show('quiz');
+  $('#goquiz').onclick = () => { show('quiz'); $('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   if (t.lab) {
     mountIde($('#ide'), t.lab, `${IDE_KEY}.${t.id}`);
     app.querySelectorAll('[data-go="ide"]').forEach((b) => { b.onclick = () => $('#ide').scrollIntoView({ behavior: 'smooth' }); });
@@ -312,9 +315,6 @@ function renderTopic(t) {
     mountWiring($('#wiring'), t.wiring, `${WIRE_KEY}.${t.id}`);
     app.querySelectorAll('[data-go="wiring"]').forEach((b) => { b.onclick = () => $('#wiring').scrollIntoView({ behavior: 'smooth' }); });
   }
-  $('#stem-filter').addEventListener('change', (e) => {
-    app.querySelectorAll('.q').forEach((li) => { li.hidden = e.target.value !== 'all' && li.dataset.stem !== e.target.value; });
-  });
   buildControls(t);
   buildQuiz(t);
   updateOutputs();
@@ -341,7 +341,7 @@ function renderReading(t) {
       <section class="reading-quiz" aria-labelledby="rq-title">
         <h2 id="rq-title">Cek pemahaman</h2>
         <p class="note">Semua jawaban ada di bacaan di atas. Tidak ada hitungan.</p>
-        <ol class="quiz" id="quiz"></ol>
+        <div class="quiz" id="quiz"></div>
       </section>
       <nav class="reading-nav">
         ${prev ? `<a href="#${prev.id}">← ${esc(prev.title)}</a>` : '<span></span>'}
@@ -413,53 +413,170 @@ function updateOutputs() {
     </div>`).join('');
 }
 
-// ---------- soal ----------
+// ---------- soal: satu soal per layar, dengan enam format ----------
+const QTYPES = { mcq: 'Pilihan ganda', num: 'Isian angka', tf: 'Benar / Salah', multi: 'Pilih semua yang benar', order: 'Urutkan', match: 'Pasangkan' };
+const LETTER = 'ABCDEFGH';
+// Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
+function shuffled(n, seed) {
+  const a = [...Array(n).keys()];
+  let s = (seed * 9301 + 49297) % 233280 + 1;
+  for (let i = n - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  if (n > 1 && a.every((v, i) => v === i)) a.reverse();
+  return a;
+}
+// Teks kunci jawaban untuk pembahasan.
+function answerText(q) {
+  if (q.type === 'num') return `${fmt(q.answer, q.answer % 1 ? 2 : 0)} ${q.unit || ''}`;
+  if (q.type === 'tf') return q.answer ? 'Benar' : 'Salah';
+  if (q.type === 'multi') return q.answer.map((i) => `${LETTER[i]}. ${q.options[i]}`).join('; ');
+  if (q.type === 'order') return q.items.join(' → ');
+  if (q.type === 'match') return q.pairs.map(([l, r]) => `${l} → ${r}`).join('; ');
+  return `${LETTER[q.answer]}. ${q.options[q.answer]}`;
+}
+
+function answerBody(q, i, t) {
+  if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
+    const opts = q.type === 'tf' ? ['Benar', 'Salah'] : q.options, multi = q.type === 'multi';
+    return `<fieldset class="opts${q.type === 'tf' ? ' tf' : ''}"><legend class="sr">Pilihan jawaban</legend>
+      ${multi ? '<p class="multi-note">Bisa lebih dari satu jawaban.</p>' : ''}
+      ${opts.map((o, k) => `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="q${i}" value="${k}"><span class="opt-key">${q.type === 'tf' ? (k ? '✗' : '✓') : LETTER[k]}</span><span>${esc(o)}</span></label>`).join('')}
+    </fieldset>`;
+  }
+  if (q.type === 'order') {
+    return `<p class="multi-note">Susun dengan tombol ↑ ↓, lalu periksa.</p>
+      <ol class="olist">${shuffled(q.items.length, i + t.id.length).map((k) => `
+        <li data-i="${k}"><span class="o-txt">${esc(q.items[k])}</span><span class="o-btns"><button type="button" class="o-up" aria-label="Naikkan">↑</button><button type="button" class="o-dn" aria-label="Turunkan">↓</button></span></li>`).join('')}</ol>`;
+  }
+  if (q.type === 'match') {
+    const o = shuffled(q.pairs.length, i + 3);
+    return `<p class="multi-note">Pilih pasangan yang tepat untuk setiap baris.</p>
+      <div class="mlist">${q.pairs.map(([l], k) => `<label class="mrow"><span class="m-l">${esc(l)}</span>
+        <select data-i="${k}"><option value="">Pilih…</option>${o.map((j) => `<option value="${j}">${esc(q.pairs[j][1])}</option>`).join('')}</select></label>`).join('')}</div>`;
+  }
+  return `<label class="num" for="q${i}-in"><span class="sr">Jawaban</span>
+    <input id="q${i}-in" inputmode="decimal" placeholder="Jawabanmu" required><span class="unit">${esc(q.unit || '')}</span></label>`;
+}
+
+// Menilai jawaban; mengembalikan { correct, given } atau { msg } jika belum lengkap.
+function grade(q, f) {
+  const clsAll = (els, fn) => els.forEach((el, k) => { const r = fn(el, k); el.classList.toggle('right', r === true); el.classList.toggle('wrong', r === false); });
+  if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
+    const picked = [...f.querySelectorAll('input:checked')].map((x) => Number(x.value));
+    if (!picked.length) return { msg: 'Pilih jawaban dulu.' };
+    const opts = [...f.querySelectorAll('.opt')];
+    if (q.type === 'multi') {
+      const key = new Set(q.answer);
+      const correct = picked.length === key.size && picked.every((x) => key.has(x));
+      clsAll(opts, (o, k) => (picked.includes(k) ? key.has(k) : null));
+      return { correct, given: picked.map((k) => LETTER[k]).join(',') };
+    }
+    const key = q.type === 'tf' ? (q.answer ? 0 : 1) : q.answer, correct = picked[0] === key;
+    clsAll(opts, (o, k) => (correct && k === key ? true : !correct && k === picked[0] ? false : null));
+    return { correct, given: q.type === 'tf' ? (picked[0] ? 'Salah' : 'Benar') : LETTER[picked[0]] };
+  }
+  if (q.type === 'order') {
+    const lis = [...f.querySelectorAll('.olist li')];
+    clsAll(lis, (li, k) => Number(li.dataset.i) === k);
+    return { correct: lis.every((li, k) => Number(li.dataset.i) === k), given: lis.map((li) => Number(li.dataset.i) + 1).join('-') };
+  }
+  if (q.type === 'match') {
+    const sel = [...f.querySelectorAll('select')];
+    if (sel.some((s) => s.value === '')) return { msg: 'Lengkapi semua pasangan dulu.' };
+    clsAll(sel, (s) => Number(s.value) === Number(s.dataset.i));
+    return { correct: sel.every((s) => Number(s.value) === Number(s.dataset.i)), given: sel.map((s) => q.pairs[s.value][1]).join(' | ') };
+  }
+  const inp = f.querySelector('input'), raw = inp.value, v = parseNumber(raw);
+  if (Number.isNaN(v)) return { msg: 'Tulis jawaban berupa angka, misalnya 2280 atau 3,08.' };
+  const correct = q.integer ? Math.round(v) === q.answer : Math.abs(v - q.answer) <= Math.abs(q.answer) * q.tolerance + 1e-9;
+  inp.classList.toggle('right', correct); inp.classList.toggle('wrong', !correct);
+  return { correct, given: raw.trim() };
+}
+
 function buildQuiz(t) {
-  $('#quiz').innerHTML = t.questions.map((q, i) => `
-    <li class="q" id="q${i}" data-stem="${q.stem}">
-      <div class="q-head">${q.stem ? `<span class="stem-badge" data-stem="${q.stem}" title="${STEM[q.stem].name}">${q.stem}</span>` : ''}<span class="kind">${q.kind}</span>${isSolved(pk(t), i) ? '<span class="ok-badge">Sudah benar</span>' : ''}</div>
-      <p class="q-prompt">${esc(q.prompt)}</p>
-      ${t.reading ? '' : `<button type="button" class="ghost show3d" data-i="${i}">Tampilkan situasi ini di 3D</button>`}
-      <form class="answer" data-i="${i}">
-        ${q.type === 'mcq'
-          ? `<fieldset><legend class="sr">Pilihan jawaban</legend>${q.options.map((o, k) => `
-              <label class="opt"><input type="radio" name="q${i}" id="q${i}-o${k}" value="${k}"><span>${esc(o)}</span></label>`).join('')}</fieldset>`
-          : `<label class="num" for="q${i}-in"><span class="sr">Jawaban</span>
-              <input id="q${i}-in" inputmode="decimal" placeholder="Jawabanmu" required>
-              <span class="unit">${q.unit || ''}</span></label>`}
-        <button type="submit" class="primary">Periksa</button>
-      </form>
-      <div class="feedback" aria-live="polite" hidden></div>
-    </li>`).join('');
-  const quiz = $('#quiz');
-  quiz.querySelectorAll('.show3d').forEach((b) => b.addEventListener('click', () => {
-    setParams(t.questions[b.dataset.i].preset || {});
-    $('#stage-slot').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }));
-  quiz.querySelectorAll('.answer').forEach((f) => {
+  const box = $('#quiz');
+  const all = t.questions.map((q, i) => i);
+  let shown = all, cur = all.find((i) => !isSolved(pk(t), i)) ?? 0;
+  const go = (i, apply = true) => { cur = i; draw(); if (apply && !t.reading) setParams(t.questions[i].preset || {}); };
+  // filter S/T/E/M hanya menyaring tombol nomor soal
+  const sf = $('#stem-filter');
+  if (sf) sf.addEventListener('change', () => {
+    shown = sf.value === 'all' ? all : all.filter((i) => t.questions[i].stem === sf.value);
+    if (shown.length && !shown.includes(cur)) cur = shown[0];
+    draw();
+  });
+  function bar() {
+    const done = all.filter((i) => isSolved(pk(t), i)).length;
+    $('.qscore', box).innerHTML = `<b>${done}</b>/${all.length} benar`;
+    $('.qprog span', box).style.width = `${(done / all.length) * 100}%`;
+  }
+  function draw() {
+    if (!shown.length) { box.innerHTML = '<p class="empty">Tidak ada soal dengan label ini.</p>'; return; }
+    const i = cur, q = t.questions[i], pos = shown.indexOf(i);
+    box.innerHTML = `
+      <div class="qbar"><div class="qdots" role="group" aria-label="Pilih soal">${shown.map((k) => `<button type="button" class="qdot${k === i ? ' on' : ''}${isSolved(pk(t), k) ? ' ok' : ''}" data-j="${k}" aria-current="${k === i}" title="${QTYPES[t.questions[k].type]}" aria-label="Soal ${k + 1}, ${QTYPES[t.questions[k].type]}${isSolved(pk(t), k) ? ', sudah benar' : ''}">${isSolved(pk(t), k) ? '✓' : k + 1}</button>`).join('')}</div>
+        <span class="qscore"></span></div>
+      <div class="qprog"><span></span></div>
+      <article class="q" data-stem="${q.stem}">
+        <div class="q-head"><span class="q-no">Soal ${i + 1}/${all.length}</span>${q.stem ? `<span class="stem-badge" data-stem="${q.stem}" title="${STEM[q.stem].name}">${q.stem}</span>` : ''}<span class="kind">${esc(q.kind)}</span><span class="qtype">${QTYPES[q.type]}</span>${isSolved(pk(t), i) ? '<span class="ok-badge">✓ Benar</span>' : ''}
+          ${t.reading ? '' : '<button type="button" class="chip-btn show3d" title="Atur model 3D sesuai soal ini">◈ Lihat di 3D</button>'}</div>
+        <p class="q-prompt">${esc(q.prompt)}</p>
+        ${q.hint ? `<details class="hint"><summary>Petunjuk</summary><p>${esc(q.hint)}</p></details>` : ''}
+        <form class="answer" autocomplete="off">${answerBody(q, i, t)}<button type="submit" class="primary">Periksa</button></form>
+        <div class="feedback" aria-live="polite" hidden></div>
+      </article>
+      <div class="qnav"><button type="button" class="ghost sm" data-step="-1"${pos <= 0 ? ' disabled' : ''}>← Sebelumnya</button><button type="button" class="ghost sm" data-step="1"${pos >= shown.length - 1 ? ' disabled' : ''}>Berikutnya →</button></div>`;
+    bar();
+    box.querySelectorAll('.qdot').forEach((b) => { b.onclick = () => go(Number(b.dataset.j)); });
+    box.querySelectorAll('[data-step]').forEach((b) => { b.onclick = () => go(shown[pos + Number(b.dataset.step)]); });
+    const show3d = $('.show3d', box);
+    if (show3d) show3d.onclick = () => { setParams(q.preset || {}); $('#stage-slot').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    const f = $('.answer', box), fb = $('.feedback', box), art = $('.q', box);
+    const clear = () => f.querySelectorAll('.right, .wrong').forEach((x) => x.classList.remove('right', 'wrong'));
     // menyentuh soal langsung menyesuaikan model 3D dengan kondisi soal
-    if (!t.reading) f.addEventListener('focusin', () => setParams(t.questions[f.dataset.i].preset || {}), { once: true });
+    if (!t.reading) f.addEventListener('focusin', () => setParams(q.preset || {}), { once: true });
+    f.addEventListener('change', clear);
+    f.addEventListener('click', (e) => {
+      const b = e.target.closest('.o-up, .o-dn');
+      if (!b) return;
+      const li = b.closest('li'), up = b.classList.contains('o-up'), sib = up ? li.previousElementSibling : li.nextElementSibling;
+      if (!sib) return;
+      if (up) li.parentNode.insertBefore(li, sib); else li.parentNode.insertBefore(sib, li);
+      clear(); li.classList.remove('moved'); void li.offsetWidth; li.classList.add('moved'); b.focus();
+    });
+    const say = (ok, html) => { fb.hidden = false; fb.className = `feedback ${ok === true ? 'good' : ok === false ? 'bad' : ''}`; fb.innerHTML = html; };
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const i = Number(f.dataset.i), q = t.questions[i];
-      let correct, given;
-      if (q.type === 'mcq') {
-        const pick = f.querySelector('input:checked');
-        if (!pick) return feedback(i, null, 'Pilih salah satu jawaban dulu.');
-        correct = Number(pick.value) === q.answer;
-        given = String.fromCharCode(65 + Number(pick.value));
-      } else {
-        const raw = f.querySelector('input').value;
-        const v = parseNumber(raw);
-        if (Number.isNaN(v)) return feedback(i, null, 'Tulis jawaban berupa angka, misalnya 2280 atau 3,08.');
-        correct = q.integer ? Math.round(v) === q.answer : Math.abs(v - q.answer) <= Math.abs(q.answer) * q.tolerance + 1e-9;
-        given = raw.trim();
-      }
-      recordAnswer(pk(t), i, correct, given);
-      const ans = q.type === 'mcq' ? q.options[q.answer] : `${fmt(q.answer, q.answer % 1 ? 2 : 0)} ${q.unit || ''}`;
-      feedback(i, correct, correct ? `Benar. ${q.explain}` : `Belum tepat. Jawaban yang benar: ${ans}. ${q.explain}`);
+      const r = grade(q, f);
+      if (r.msg) return say(null, esc(r.msg));
+      recordAnswer(pk(t), i, r.correct, r.given);
+      art.classList.remove('shake', 'pop'); void art.offsetWidth; art.classList.add(r.correct ? 'pop' : 'shake');
+      if (!r.correct) return say(false, `<strong>Belum tepat.</strong> Jawaban yang benar: ${esc(answerText(q))}. ${esc(q.explain)}`);
+      burst($('button[type="submit"]', f));
+      const dot = box.querySelector(`.qdot[data-j="${i}"]`);
+      if (dot) { dot.classList.add('ok'); dot.textContent = '✓'; }
+      if (!$('.ok-badge', art)) $('.qtype', art).insertAdjacentHTML('afterend', '<span class="ok-badge">✓ Benar</span>');
+      bar();
+      const left = shown.filter((k) => !isSolved(pk(t), k)), nx = left.find((k) => k > i) ?? left[0];
+      say(true, `<strong>${left.length ? 'Benar!' : 'Sempurna! Semua soal di sini sudah benar 🎉'}</strong> ${esc(q.explain)}${nx !== undefined ? `<br><button type="button" class="primary sm next-q">Lanjut ke soal ${nx + 1} →</button>` : ''}`);
+      const nb = $('.next-q', fb);
+      if (nb) nb.onclick = () => go(nx);
     });
-  });
+  }
+  draw();
+}
+
+// Ledakan konfeti kecil saat jawaban benar.
+function burst(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const cols = ['#5fd6c4', '#93b6ff', '#ef9fdc', '#9ade8b', '#ffa36b', '#ffe066'];
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('i'), ang = Math.random() * Math.PI * 2, dist = 50 + Math.random() * 90;
+    p.className = 'confetti';
+    p.style.cssText = `left:${cx}px;top:${cy}px;background:${cols[i % 6]};--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist - 50}px;--r:${Math.random() * 720 - 360}deg`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+  }
 }
 
 // "3,08" dan "3.08" sama-sama dibaca 3,08; "1.250,5" dibaca 1250,5.
@@ -468,17 +585,6 @@ function parseNumber(raw) {
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
   return parseFloat(s);
-}
-
-function feedback(i, ok, text) {
-  const box = $(`#q${i} .feedback`);
-  box.hidden = false;
-  box.className = `feedback ${ok === true ? 'good' : ok === false ? 'bad' : ''}`;
-  box.textContent = text;
-  if (ok) {
-    const head = $(`#q${i} .q-head`);
-    if (!head.querySelector('.ok-badge')) head.insertAdjacentHTML('beforeend', '<span class="ok-badge">Sudah benar</span>');
-  }
 }
 
 initAccount().then(() => { renderHeader(); route(); });

@@ -6,16 +6,16 @@ Setiap topik berisi:
 
 - **Simulasi 3D interaktif** (Three.js). Parameternya bisa diubah dengan slider, dan hasil hitungannya langsung diperbarui.
 - **Cerita / studi kasus** beserta rumus konsep.
-- **Soal** (pilihan ganda dan isian angka) bertipe *Cerita*, *Studi kasus*, *Hitung*, dan *Konsep*. Setiap soal punya tombol **"Tampilkan situasi ini di 3D"** yang mengatur model 3D sesuai kondisi soal, lalu menampilkan pembahasan setelah jawaban diperiksa.
+- **Soal** yang tampil satu per satu (tombol nomor soal di atas), dalam enam format: *pilihan ganda* (`mcq`), *isian angka* (`num`), *Benar/Salah* (`tf`, `answer: true/false`), *pilih semua yang benar* (`multi`, `answer: [indeks…]`), *urutkan* (`order`, `items` dalam urutan benar), dan *pasangkan* (`match`, `pairs: [[kiri, kanan], …]`). Setiap soal punya tombol **"Lihat di 3D"** yang mengatur model 3D sesuai kondisi soal, lalu menampilkan pembahasan setelah jawaban diperiksa.
 
 | Bidang | Topik |
 |---|---|
-| Fisika | Panel Surya Atap Rumah · Turbin Angin Sidrap · Rem Regeneratif Kendaraan Listrik |
+| Fisika | Panel Surya Atap Rumah · Turbin Angin Sidrap · Rem Regeneratif Kendaraan Listrik · Gerak Parabola |
 | Kimia | Elektrolisis Hidrogen Hijau · Stoikiometri Emisi Bahan Bakar · Paket Baterai Litium |
 | Biologi | Fotosintesis Hutan Kota · Mikroalga untuk Biofuel · Fermentasi Bioetanol Tebu |
-| Teknik Roket | Persamaan Roket Tsiolkovsky · Orbit Satelit dan Internet · Gaya Dorong dan Lepas Landas |
+| Teknik Roket | Persamaan Roket Tsiolkovsky · Orbit Satelit dan Internet · Gaya Dorong dan Lepas Landas · Kecepatan Lepas Antarplanet |
 | Coding & Cloud | Membuat Kode Mesin Penilai Otomatis · Konfigurasi & Deploy ke Vercel · Integrasi Google Sheets & Drive API · API Unduhan PDF Bertahap |
-| Teknik Industri | Rantai Pasok & Persediaan (EOQ) · Pengendalian Kualitas (SPC & Cpk) · Perencanaan & Pengendalian Produksi (PPIC) · OEE & Pengukuran Waktu Kerja · Peramalan Permintaan · Teori Antrian |
+| Teknik Industri | Rantai Pasok & Persediaan (EOQ) · Pengendalian Kualitas (SPC & Cpk) · Perencanaan & Pengendalian Produksi (PPIC) · OEE & Pengukuran Waktu Kerja · Peramalan Permintaan · Teori Antrian · Titik Impas (BEP) · Penjadwalan Mesin (FCFS/SPT/EDD) |
 | Teknik Listrik | Rangkaian Lampu Seri & Paralel · Transmisi Tegangan Tinggi & Trafo · Motor Listrik & Kendali IoT (semua dengan Lab Rangkaian seret & sambung) |
 | Ekonomi | Permintaan, Penawaran & Harga (mikro) · PDB, Inflasi & Multiplier (makro) |
 | Pasar Keuangan | Memilih Aset Terbaik (rata-rata, σ, Sharpe, CAPM, CAGR) · Analisis Fundamental Saham (EPS, PER, PBV, ROE, DER, margin of safety) |
@@ -25,6 +25,8 @@ Setiap topik berisi:
 **Sejarah Dunia Singkat** berbeda dari bidang lain: isinya bacaan santai (tanpa simulasi 3D, rumus, atau hitungan) dengan soal pilihan ganda yang jawabannya ada di teks. Ada 8 bacaan berurutan: Awal Manusia & Revolusi Pertanian · Peradaban Sungai · Zaman Klasik · Abad Pertengahan · Renaisans & Jalur Rempah · Zaman Revolusi · Dua Perang Dunia & Kemerdekaan · Perang Dingin sampai Era Digital. Setiap bacaan dilengkapi gambar asli (foto artefak, lukisan sezaman, dan foto dokumentasi) dari Wikimedia Commons berlisensi domain publik, CC0, CC BY, atau CC BY-SA. Gambar disimpan di `img/sejarah/`, dan kredit pembuat, lisensi, serta tautan sumbernya ada di `src/lib/figures-data.js` dan ditampilkan di bawah setiap gambar. Bacaan didefinisikan dengan `reading: true`, `period`, `minutes`, dan `article` (HTML) di `src/topics/sejarah-*.js`.
 
 Setiap soal STEM berlabel **S / T / E / M**, dan setiap topik punya keempat jenis soal. Soal STEM tambahan untuk topik lama ada di `src/topics/stem-extra.js`.
+
+Topik **Kimia dan Biologi dasar** memakai soal versi pemula (bahasa sehari-hari, hitungan sederhana) dari `PEMULA` di `src/topics/variasi.js`, dengan progres tersimpan di kunci baru `<id>-pemula`. Soal berformat baru untuk topik Fisika dan Teknik Roket lama ada di `VARIASI` di file yang sama, ditaruh di belakang soal lama agar nomor soal tidak bergeser.
 
 Di beranda, setiap bidang tampil sebagai dropdown yang bisa dibuka-tutup, dan kepala situs punya **Menu belajar** untuk lompat langsung ke topik mana pun.
 
