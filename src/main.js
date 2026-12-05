@@ -495,24 +495,33 @@ function grade(q, f) {
 function buildQuiz(t) {
   const box = $('#quiz');
   const all = t.questions.map((q, i) => i);
-  let shown = all, cur = all.find((i) => !isSolved(pk(t), i)) ?? 0;
-  const go = (i, apply = true) => { cur = i; draw(); if (apply && !t.reading) setParams(t.questions[i].preset || {}); };
-  // filter S/T/E/M hanya menyaring tombol nomor soal
+  // Soal yang sudah dijawab benar disembunyikan (bisa ditampilkan lagi lewat kotak centang).
+  if (ui.hideDone === undefined) ui.hideDone = true;
   const sf = $('#stem-filter');
-  if (sf) sf.addEventListener('change', () => {
-    shown = sf.value === 'all' ? all : all.filter((i) => t.questions[i].stem === sf.value);
-    if (shown.length && !shown.includes(cur)) cur = shown[0];
-    draw();
-  });
+  const pool = () => all.filter((i) => (!sf || sf.value === 'all' || t.questions[i].stem === sf.value) && !(ui.hideDone && isSolved(pk(t), i)));
+  let shown = pool(), cur = shown[0] ?? 0;
+  const go = (i, apply = true) => {
+    shown = pool();
+    if (!shown.includes(i)) i = shown[0];
+    cur = i ?? 0; draw();
+    if (apply && i !== undefined && !t.reading) setParams(t.questions[i].preset || {});
+  };
+  if (sf) sf.addEventListener('change', () => go(cur, false));
   function bar() {
     const done = all.filter((i) => isSolved(pk(t), i)).length;
     $('.qscore', box).innerHTML = `<b>${done}</b>/${all.length} benar`;
     $('.qprog span', box).style.width = `${(done / all.length) * 100}%`;
   }
   function draw() {
-    if (!shown.length) { box.innerHTML = '<p class="empty">Tidak ada soal dengan label ini.</p>'; return; }
+    const doneN = all.filter((k) => isSolved(pk(t), k)).length;
+    const toggle = `<label class="hide-done"><input type="checkbox" id="hide-done"${ui.hideDone ? ' checked' : ''}> Sembunyikan soal yang sudah benar${doneN ? ` (${doneN})` : ''}</label>`;
+    const bindToggle = () => { $('#hide-done', box).onchange = (e) => { ui.hideDone = e.target.checked; saveUi(); go(cur, false); }; };
+    if (!shown.length) {
+      box.innerHTML = `${toggle}<div class="all-done"><p class="all-done-big">🎉 Semua soal di sini sudah kamu kerjakan.</p><p class="note">${doneN}/${all.length} soal benar. Hapus centang di atas untuk melihat soal yang sudah dikerjakan, atau lanjut ke topik lain.</p></div>`;
+      bindToggle(); return;
+    }
     const i = cur, q = t.questions[i], pos = shown.indexOf(i);
-    box.innerHTML = `
+    box.innerHTML = `${toggle}
       <div class="qbar"><div class="qdots" role="group" aria-label="Pilih soal">${shown.map((k) => `<button type="button" class="qdot${k === i ? ' on' : ''}${isSolved(pk(t), k) ? ' ok' : ''}" data-j="${k}" aria-current="${k === i}" title="${QTYPES[t.questions[k].type]}" aria-label="Soal ${k + 1}, ${QTYPES[t.questions[k].type]}${isSolved(pk(t), k) ? ', sudah benar' : ''}">${isSolved(pk(t), k) ? '✓' : k + 1}</button>`).join('')}</div>
         <span class="qscore"></span></div>
       <div class="qprog"><span></span></div>
@@ -525,7 +534,7 @@ function buildQuiz(t) {
         <div class="feedback" aria-live="polite" hidden></div>
       </article>
       <div class="qnav"><button type="button" class="ghost sm" data-step="-1"${pos <= 0 ? ' disabled' : ''}>← Sebelumnya</button><button type="button" class="ghost sm" data-step="1"${pos >= shown.length - 1 ? ' disabled' : ''}>Berikutnya →</button></div>`;
-    bar();
+    bar(); bindToggle();
     box.querySelectorAll('.qdot').forEach((b) => { b.onclick = () => go(Number(b.dataset.j)); });
     box.querySelectorAll('[data-step]').forEach((b) => { b.onclick = () => go(shown[pos + Number(b.dataset.step)]); });
     const show3d = $('.show3d', box);
@@ -556,7 +565,7 @@ function buildQuiz(t) {
       if (dot) { dot.classList.add('ok'); dot.textContent = '✓'; }
       if (!$('.ok-badge', art)) $('.qtype', art).insertAdjacentHTML('afterend', '<span class="ok-badge">✓ Benar</span>');
       bar();
-      const left = shown.filter((k) => !isSolved(pk(t), k)), nx = left.find((k) => k > i) ?? left[0];
+      const left = all.filter((k) => !isSolved(pk(t), k) && (!sf || sf.value === 'all' || t.questions[k].stem === sf.value)), nx = left.find((k) => k > i) ?? left[0];
       say(true, `<strong>${left.length ? 'Benar!' : 'Sempurna! Semua soal di sini sudah benar 🎉'}</strong> ${esc(q.explain)}${nx !== undefined ? `<br><button type="button" class="primary sm next-q">Lanjut ke soal ${nx + 1} →</button>` : ''}`);
       const nb = $('.next-q', fb);
       if (nb) nb.onclick = () => go(nx);

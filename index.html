@@ -526,6 +526,10 @@ details.subject > summary .progress span, .card .progress span { transition: wid
 .confetti { position: fixed; width: 7px; height: 11px; border-radius: 2px; pointer-events: none; z-index: 99; animation: conf .95s cubic-bezier(.2, .7, .3, 1) forwards; }
 @keyframes conf { to { transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--r)); opacity: 0; } }
 
+.hide-done { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); cursor: pointer; width: fit-content; }
+.hide-done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.all-done { border: 1px dashed rgba(134, 224, 168, .45); border-radius: 12px; padding: 18px; text-align: center; background: var(--good-bg); animation: fade .3s ease both; }
+.all-done-big { margin: 0 0 6px; font: 700 1.1rem var(--font-display); color: var(--good); }
 /* HP & tablet: simulasi lebih pendek, soal mudah dijangkau */
 @media (max-width: 900px) {
   .stage { height: 42vh; min-height: 250px; max-height: 380px; }

@@ -26,7 +26,9 @@ Setiap topik berisi:
 
 Setiap soal STEM berlabel **S / T / E / M**, dan setiap topik punya keempat jenis soal. Soal STEM tambahan untuk topik lama ada di `src/topics/stem-extra.js`.
 
-Topik **Kimia dan Biologi dasar** memakai soal versi pemula (bahasa sehari-hari, hitungan sederhana) dari `PEMULA` di `src/topics/variasi.js`, dengan progres tersimpan di kunci baru `<id>-pemula`. Soal berformat baru untuk topik Fisika dan Teknik Roket lama ada di `VARIASI` di file yang sama, ditaruh di belakang soal lama agar nomor soal tidak bergeser.
+Topik **Kimia dan Biologi dasar** memakai soal paling dasar untuk orang awam (wujud zat, lambang unsur, bagian tumbuhan, ragi, dan sejenisnya) dari `PEMULA` di `src/topics/variasi.js`, dengan progres tersimpan di kunci baru `<id>-dasar`. Soal berformat baru untuk topik Fisika dan Teknik Roket lama ada di `VARIASI`, dan soal tambahan Fisika serta Sejarah ada di `TAMBAHAN` di file yang sama; keduanya ditaruh di belakang soal lama agar nomor soal tidak bergeser. Soal bacaan Sejarah boleh berformat pilihan ganda, Benar/Salah, pilih banyak, urutkan, atau pasangkan, asalkan jawabannya ada di teks.
+
+Soal yang sudah dijawab benar disembunyikan dari daftar soal (kotak centang *Sembunyikan soal yang sudah benar*, aktif secara bawaan), sehingga pengguna langsung melihat soal yang belum dikerjakan.
 
 Di beranda, setiap bidang tampil sebagai dropdown yang bisa dibuka-tutup, dan kepala situs punya **Menu belajar** untuk lompat langsung ke topik mana pun.
 

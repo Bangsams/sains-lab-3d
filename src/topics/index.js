@@ -49,7 +49,7 @@ import sejarah6 from './sejarah-6-zaman-revolusi.js';
 import sejarah7 from './sejarah-7-perang-dunia.js';
 import sejarah8 from './sejarah-8-dunia-modern.js';
 import { LABELS, EXTRA } from './stem-extra.js';
-import { PEMULA, VARIASI } from './variasi.js';
+import { PEMULA, VARIASI, TAMBAHAN } from './variasi.js';
 
 export const SUBJECTS = {
   fisika: { name: 'Fisika', short: 'FIS', icon: '⚡' },
@@ -126,10 +126,10 @@ for (const t of ALL) {
   if (easy) {
     t.summary = easy.summary;
     t.questions = easy.questions.map((q) => ({ kind: 'Dasar', ...q }));
-    t.progressKey = `${t.id}-pemula`;
+    t.progressKey = `${t.id}-dasar`;
     t.beginner = true;
-  } else if (VARIASI[t.id]) {
-    t.questions.push(...VARIASI[t.id]);
+  } else {
+    t.questions.push(...(VARIASI[t.id] || []), ...(TAMBAHAN[t.id] || []));
   }
 }
 

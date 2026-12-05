@@ -27,8 +27,12 @@ for (const t of TOPICS) {
     if (!t.article || !t.period || !t.minutes) errors.push(`${where} bacaan: article, period, dan minutes wajib diisi`);
     if (t.params?.length || t.equations?.length || t.scene) errors.push(`${where} bacaan tidak boleh berisi rumus, parameter, atau simulasi`);
     t.questions.forEach((q, i) => {
-      if (q.type !== 'mcq') errors.push(`${where} soal ${i + 1}: bacaan hanya boleh soal pilihan ganda dari teks`);
-      if (!(q.answer >= 0 && q.answer < q.options.length)) errors.push(`${where} soal ${i + 1}: indeks jawaban salah`);
+      if (!['mcq', 'tf', 'multi', 'order', 'match'].includes(q.type)) errors.push(`${where} soal ${i + 1}: bacaan hanya boleh soal dari teks (tanpa hitungan)`);
+      if (q.type === 'mcq' && !(q.answer >= 0 && q.answer < q.options.length)) errors.push(`${where} soal ${i + 1}: indeks jawaban salah`);
+      if (q.type === 'tf' && typeof q.answer !== 'boolean') errors.push(`${where} soal ${i + 1}: jawaban Benar/Salah harus true/false`);
+      if (q.type === 'multi' && !(Array.isArray(q.answer) && q.answer.every((k) => k >= 0 && k < q.options.length))) errors.push(`${where} soal ${i + 1}: jawaban pilih-banyak tidak valid`);
+      if (q.type === 'order' && !(q.items?.length >= 3)) errors.push(`${where} soal ${i + 1}: soal urutkan butuh minimal 3 butir`);
+      if (q.type === 'match' && !(q.pairs?.length >= 3 && new Set(q.pairs.map((x) => x[1])).size === q.pairs.length)) errors.push(`${where} soal ${i + 1}: soal pasangkan butuh minimal 3 pasangan unik`);
       if (!q.explain) errors.push(`${where} soal ${i + 1}: pembahasan kosong`);
     });
     if (t.questions.length < 3) errors.push(`${where} bacaan butuh minimal 3 soal`);
