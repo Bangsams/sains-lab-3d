@@ -6,7 +6,7 @@ Setiap topik berisi:
 
 - **Simulasi 3D interaktif** (Three.js). Parameternya bisa diubah dengan slider, dan hasil hitungannya langsung diperbarui.
 - **Cerita / studi kasus** beserta rumus konsep.
-- **Soal** yang tampil satu per satu (tombol nomor soal di atas), dalam enam format: *pilihan ganda* (`mcq`), *isian angka* (`num`), *Benar/Salah* (`tf`, `answer: true/false`), *pilih semua yang benar* (`multi`, `answer: [indeks…]`), *urutkan* (`order`, `items` dalam urutan benar), dan *pasangkan* (`match`, `pairs: [[kiri, kanan], …]`). Setiap soal punya tombol **"Lihat di 3D"** yang mengatur model 3D sesuai kondisi soal, lalu menampilkan pembahasan setelah jawaban diperiksa.
+- **Soal** yang tampil satu per satu (tombol nomor soal di atas), dalam sepuluh format: *pilihan ganda* (`mcq`), *isian angka* (`num`), *Benar/Salah* (`tf`, `answer: true/false`), *pilih semua yang benar* (`multi`, `answer: [indeks…]`), *urutkan* (`order`, `items` dalam urutan benar), *pasangkan* (`match`, `pairs: [[kiri, kanan], …]`), *isian kata* (`fill`, `answer: ['jawaban', 'sinonim']`), *kelompokkan* (`group`, `groups` + `items: [[butir, indeksKelompok], …]`), *lengkapi kalimat* (`cloze`, `text` dengan `[[benar|pengecoh|…]]`), dan *tantangan simulasi* (`sim`, `target: { label, min, max }` atau `{ label, equals }`, opsional `need`, wajib `solution`; `npm run check` memastikan solusinya mencapai target dan nilai awal belum). Setiap soal punya tombol **"Lihat di 3D"** yang mengatur model 3D sesuai kondisi soal, lalu menampilkan pembahasan setelah jawaban diperiksa.
 
 | Bidang | Topik |
 |---|---|
@@ -26,7 +26,7 @@ Setiap topik berisi:
 
 Setiap soal STEM berlabel **S / T / E / M**, dan setiap topik punya keempat jenis soal. Soal STEM tambahan untuk topik lama ada di `src/topics/stem-extra.js`.
 
-Setiap topik berisi **maksimal 6 soal** (diperiksa oleh `npm run check`). Topik Fisika, Teknik Roket, Kimia, Biologi, Teknik Listrik, dan Sejarah memakai set 6 soal di `src/topics/soal-baru.js` dengan progres di kunci baru `<id>-v3`. Kimia dan Biologi dimulai dari dasar sekali (atom, molekul, elektron, sel, mikroba) untuk orang awam. Soal hitung Teknik Listrik menyebut rumus persis seperti di bagian "Rumus". Topik lain yang lebih dari 6 soal dipangkas di `src/topics/index.js`; nomor asli soal disimpan di `q.pi` agar progres lama tetap cocok.
+Setiap topik berisi **maksimal 6 soal** (diperiksa oleh `npm run check`). Topik Fisika, Teknik Roket, Kimia, Biologi, Teknik Listrik, dan Sejarah memakai set soal di `src/topics/soal-baru.js`. Setiap kali set itu diganti, isinya harus pengetahuan baru (bukan soal lama yang diulang) dan `PUTARAN` di `src/topics/index.js` dinaikkan, sehingga progres memakai kunci baru `<id>-v<PUTARAN>`. Bacaan Sejarah mendapat bagian baru (`extra`) yang ditempel di akhir bacaan, dan soalnya diambil dari bagian itu. Soal hitung Teknik Listrik menyebut rumus persis seperti di bagian "Rumus". Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di `q.pi` agar progres lama tetap cocok.
 
 Soal yang sudah dijawab benar disembunyikan dari daftar soal (kotak centang *Sembunyikan soal yang sudah benar*, aktif secara bawaan), sehingga pengguna langsung melihat soal yang belum dikerjakan.
 

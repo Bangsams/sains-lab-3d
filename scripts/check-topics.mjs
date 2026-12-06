@@ -13,6 +13,12 @@ const out = await build({
 const mod = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 const { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } = mod;
 const errors = [];
+// Format soal baru: isian kata, kelompokkan, lengkapi kalimat.
+const checkNew = (q, w) => {
+  if (q.type === 'fill' && !(Array.isArray(q.answer) && q.answer.length && q.answer.every((x) => typeof x === 'string' && x.trim()))) errors.push(`${w}: isian kata butuh daftar jawaban`);
+  if (q.type === 'group' && !(q.groups?.length >= 2 && q.items?.length >= 3 && q.items.every(([x, g]) => x && g >= 0 && g < q.groups.length) && q.groups.every((g, k) => q.items.some((it) => it[1] === k)))) errors.push(`${w}: soal kelompokkan butuh ≥2 kelompok, ≥3 butir, dan setiap kelompok terpakai`);
+  if (q.type === 'cloze' && !(/\[\[.+?\|.+?\]\]/.test(q.text || ''))) errors.push(`${w}: kalimat rumpang butuh [[benar|pengecoh]]`);
+};
 const ids = new Set();
 const files = readdirSync('src/topics').filter((f) => !['index.js', 'stem-extra.js', 'soal-baru.js'].includes(f));
 if (files.length !== TOPICS.length) errors.push(`Ada ${files.length} file topik tetapi ${TOPICS.length} terdaftar di index.js`);
@@ -28,12 +34,13 @@ for (const t of TOPICS) {
     if (!t.article || !t.period || !t.minutes) errors.push(`${where} bacaan: article, period, dan minutes wajib diisi`);
     if (t.params?.length || t.equations?.length || t.scene) errors.push(`${where} bacaan tidak boleh berisi rumus, parameter, atau simulasi`);
     t.questions.forEach((q, i) => {
-      if (!['mcq', 'tf', 'multi', 'order', 'match'].includes(q.type)) errors.push(`${where} soal ${i + 1}: bacaan hanya boleh soal dari teks (tanpa hitungan)`);
+      if (!['mcq', 'tf', 'multi', 'order', 'match', 'fill', 'group', 'cloze'].includes(q.type)) errors.push(`${where} soal ${i + 1}: bacaan hanya boleh soal dari teks (tanpa hitungan)`);
       if (q.type === 'mcq' && !(q.answer >= 0 && q.answer < q.options.length)) errors.push(`${where} soal ${i + 1}: indeks jawaban salah`);
       if (q.type === 'tf' && typeof q.answer !== 'boolean') errors.push(`${where} soal ${i + 1}: jawaban Benar/Salah harus true/false`);
       if (q.type === 'multi' && !(Array.isArray(q.answer) && q.answer.every((k) => k >= 0 && k < q.options.length))) errors.push(`${where} soal ${i + 1}: jawaban pilih-banyak tidak valid`);
       if (q.type === 'order' && !(q.items?.length >= 3)) errors.push(`${where} soal ${i + 1}: soal urutkan butuh minimal 3 butir`);
       if (q.type === 'match' && !(q.pairs?.length >= 3 && new Set(q.pairs.map((x) => x[1])).size === q.pairs.length)) errors.push(`${where} soal ${i + 1}: soal pasangkan butuh minimal 3 pasangan unik`);
+      checkNew(q, `${where} soal ${i + 1}`);
       if (!q.explain) errors.push(`${where} soal ${i + 1}: pembahasan kosong`);
     });
     if (t.questions.length < 3) errors.push(`${where} bacaan butuh minimal 3 soal`);
@@ -82,13 +89,22 @@ for (const t of TOPICS) {
       if (p && p.type !== 'select' && (v < p.min || v > p.max)) errors.push(`${w}: preset ${k}=${v} di luar rentang slider`);
     }
     if (q.type === 'mcq' && !(q.answer >= 0 && q.answer < q.options.length)) errors.push(`${w}: indeks jawaban salah`);
-    if (!['mcq', 'num', 'tf', 'multi', 'order', 'match'].includes(q.type)) errors.push(`${w}: tipe soal tidak dikenal: ${q.type}`);
+    if (!['mcq', 'num', 'tf', 'multi', 'order', 'match', 'fill', 'group', 'cloze', 'sim'].includes(q.type)) errors.push(`${w}: tipe soal tidak dikenal: ${q.type}`);
     if (q.type === 'tf' && typeof q.answer !== 'boolean') errors.push(`${w}: jawaban Benar/Salah harus true/false`);
     if (q.type === 'multi' && !(Array.isArray(q.answer) && q.answer.length && q.answer.every((k) => k >= 0 && k < q.options.length) && new Set(q.answer).size === q.answer.length)) errors.push(`${w}: jawaban pilih-banyak harus daftar indeks yang valid`);
     if (q.type === 'order' && !(q.items?.length >= 3 && new Set(q.items).size === q.items.length)) errors.push(`${w}: soal urutkan butuh minimal 3 butir unik`);
     if (q.type === 'match' && !(q.pairs?.length >= 3 && q.pairs.every((x) => x.length === 2 && x[0] && x[1]) && new Set(q.pairs.map((x) => x[1])).size === q.pairs.length)) errors.push(`${w}: soal pasangkan butuh minimal 3 pasangan dengan jawaban unik`);
 
     if (q.type === 'num' && !(Number.isFinite(q.answer) && q.tolerance >= 0)) errors.push(`${w}: jawaban/toleransi angka tidak valid`);
+    checkNew(q, w);
+    if (q.type === 'sim') {
+      const ok = (pp) => { const r = t.compute(pp).find((x) => x.label === q.target?.label); if (!r) return null; const v = r.text ? r.value : Number(r.value); const need = Object.entries(q.need || {}).every(([k, x]) => pp[k] === x); return need && (q.target.equals ? v === q.target.equals : v >= q.target.min && v <= q.target.max); };
+      const solved = ok({ ...defaults, ...q.solution });
+      if (solved === null) errors.push(`${w}: target simulasi "${q.target?.label}" tidak ada di keluaran`);
+      else if (!solved) errors.push(`${w}: solution tidak mencapai target simulasi`);
+      else if (ok(defaults)) errors.push(`${w}: nilai awal sudah mencapai target, tantangan terlalu mudah`);
+      Object.keys(q.solution || {}).forEach((k) => keys.has(k) || errors.push(`${w}: solution ${k} bukan parameter`));
+    }
     if (!q.explain) errors.push(`${w}: pembahasan kosong`);
     if (!STEM[q.stem]) errors.push(`${w}: label STEM (S/T/E/M) wajib diisi`);
   });

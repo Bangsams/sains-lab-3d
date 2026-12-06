@@ -120,17 +120,20 @@ for (const t of ALL) {
 }
 
 // Maksimal 6 soal per topik.
-// - Topik di BARU mendapat 6 soal baru dan progressKey baru (`<id>-v3`), jadi soal lama yang sudah dikerjakan hilang.
+// - Topik di BARU mendapat 6 soal baru dan progressKey baru (`<id>-v<PUTARAN>`), jadi soal lama yang sudah dikerjakan hilang.
+//   Naikkan PUTARAN setiap kali BARU diisi set soal (dan pengetahuan) yang baru.
 // - Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di q.pi agar progres lama tetap cocok.
 export const MAX_SOAL = 6;
+const PUTARAN = 4;
 const KIND = { S: 'Konsep', T: 'Teknologi', E: 'Rekayasa', M: 'Hitung' };
 for (const t of ALL) {
   const baru = BARU[t.id];
   if (baru) {
     if (baru.summary) t.summary = baru.summary;
     if (baru.beginner) t.beginner = true;
+    if (baru.extra) { t.article += baru.extra; t.minutes += 2; }
     t.questions = baru.questions.map((q) => ({ kind: t.reading ? 'Pemahaman bacaan' : baru.beginner ? 'Dasar' : KIND[q.stem], preset: {}, ...q }));
-    t.progressKey = `${t.id}-v3`;
+    t.progressKey = `${t.id}-v${PUTARAN}`;
   } else if (t.questions.length > MAX_SOAL) {
     const qs = t.questions.map((q, i) => ({ ...q, pi: q.pi ?? i }));
     const keep = new Set();

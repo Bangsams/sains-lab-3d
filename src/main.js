@@ -418,7 +418,11 @@ function updateOutputs() {
 }
 
 // ---------- soal: satu soal per layar, dengan enam format ----------
-const QTYPES = { mcq: 'Pilihan ganda', num: 'Isian angka', tf: 'Benar / Salah', multi: 'Pilih semua yang benar', order: 'Urutkan', match: 'Pasangkan' };
+const QTYPES = { mcq: 'Pilihan ganda', num: 'Isian angka', tf: 'Benar / Salah', multi: 'Pilih semua yang benar', order: 'Urutkan', match: 'Pasangkan', fill: 'Isian kata', group: 'Kelompokkan', cloze: 'Lengkapi kalimat', sim: 'Tantangan simulasi' };
+// Kata dibandingkan tanpa huruf besar/kecil, tanda baca, dan aksen.
+const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Kalimat rumpang ditulis dengan [[benar|pengecoh|…]]; pilihan pertama adalah jawabannya.
+const clozeParts = (q) => q.text.split(/\[\[(.+?)\]\]/g);
 const LETTER = 'ABCDEFGH';
 // Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
 function shuffled(n, seed) {
@@ -431,6 +435,10 @@ function shuffled(n, seed) {
 // Teks kunci jawaban untuk pembahasan.
 function answerText(q) {
   if (q.type === 'num') return `${fmt(q.answer, q.answer % 1 ? 2 : 0)} ${q.unit || ''}`;
+  if (q.type === 'fill') return q.answer[0];
+  if (q.type === 'group') return q.items.map(([x, g]) => `${x} → ${q.groups[g]}`).join('; ');
+  if (q.type === 'cloze') return clozeParts(q).map((x, k) => (k % 2 ? `[${x.split('|')[0]}]` : x)).join('');
+  if (q.type === 'sim') return q.target.equals ? `${q.target.label} = ${q.target.equals}` : `${q.target.label} antara ${fmt(q.target.min, 2)} dan ${fmt(q.target.max, 2)}`;
   if (q.type === 'tf') return q.answer ? 'Benar' : 'Salah';
   if (q.type === 'multi') return q.answer.map((i) => `${LETTER[i]}. ${q.options[i]}`).join('; ');
   if (q.type === 'order') return q.items.join(' → ');
@@ -457,12 +465,32 @@ function answerBody(q, i, t) {
       <div class="mlist">${q.pairs.map(([l], k) => `<label class="mrow"><span class="m-l">${esc(l)}</span>
         <select data-i="${k}"><option value="">Pilih…</option>${o.map((j) => `<option value="${j}">${esc(q.pairs[j][1])}</option>`).join('')}</select></label>`).join('')}</div>`;
   }
+  if (q.type === 'fill') {
+    return `<label class="num fill" for="q${i}-in"><span class="sr">Jawaban</span><input id="q${i}-in" placeholder="Ketik jawabanmu" autocapitalize="off" required></label>`;
+  }
+  if (q.type === 'group') {
+    return `<p class="multi-note">Pilih kelompok untuk setiap butir.</p>
+      <div class="mlist">${q.items.map(([x], k) => `<label class="mrow"><span class="m-l">${esc(x)}</span>
+        <select data-i="${k}"><option value="">Pilih kelompok…</option>${q.groups.map((g, j) => `<option value="${j}">${esc(g)}</option>`).join('')}</select></label>`).join('')}</div>`;
+  }
+  if (q.type === 'cloze') {
+    return `<p class="cloze">${clozeParts(q).map((x, k) => {
+      if (k % 2 === 0) return esc(x);
+      const opts = x.split('|'), b = (k - 1) / 2;
+      return `<select data-b="${b}" aria-label="Rumpang ${b + 1}"><option value="">…</option>${shuffled(opts.length, i + k).map((j) => `<option value="${j}">${esc(opts[j])}</option>`).join('')}</select>`;
+    }).join('')}</p>`;
+  }
+  if (q.type === 'sim') {
+    return `<div class="sim-task"><p class="multi-note">Buka tab <strong>Simulasi</strong>, geser slider sampai target tercapai, lalu kembali ke sini dan tekan Periksa.</p>
+      <p class="sim-target">🎯 Target: <strong>${esc(answerText(q))}</strong>${q.need ? ` · syarat: ${esc(Object.entries(q.need).map(([k, v]) => { const p = t.params.find((x) => x.key === k); return `${p.label} = ${p.type === 'select' ? p.options.find((o) => o.value === v).label : `${fmt(v, dec(p.step))} ${p.unit}`}`; }).join(', '))}` : ''}</p>
+      <button type="button" class="ghost sm go-sim">Buka tab Simulasi ↑</button></div>`;
+  }
   return `<label class="num" for="q${i}-in"><span class="sr">Jawaban</span>
     <input id="q${i}-in" inputmode="decimal" placeholder="Jawabanmu" required><span class="unit">${esc(q.unit || '')}</span></label>`;
 }
 
 // Menilai jawaban; mengembalikan { correct, given } atau { msg } jika belum lengkap.
-function grade(q, f) {
+function grade(q, f, t) {
   const clsAll = (els, fn) => els.forEach((el, k) => { const r = fn(el, k); el.classList.toggle('right', r === true); el.classList.toggle('wrong', r === false); });
   if (q.type === 'mcq' || q.type === 'tf' || q.type === 'multi') {
     const picked = [...f.querySelectorAll('input:checked')].map((x) => Number(x.value));
@@ -488,6 +516,33 @@ function grade(q, f) {
     if (sel.some((s) => s.value === '')) return { msg: 'Lengkapi semua pasangan dulu.' };
     clsAll(sel, (s) => Number(s.value) === Number(s.dataset.i));
     return { correct: sel.every((s) => Number(s.value) === Number(s.dataset.i)), given: sel.map((s) => q.pairs[s.value][1]).join(' | ') };
+  }
+  if (q.type === 'fill') {
+    const inp = f.querySelector('input'), raw = inp.value;
+    if (!norm(raw)) return { msg: 'Ketik jawabanmu dulu.' };
+    const correct = q.answer.some((a) => norm(a) === norm(raw));
+    inp.classList.toggle('right', correct); inp.classList.toggle('wrong', !correct);
+    return { correct, given: raw.trim() };
+  }
+  if (q.type === 'group') {
+    const sel = [...f.querySelectorAll('select')];
+    if (sel.some((x) => x.value === '')) return { msg: 'Pilih kelompok untuk semua butir dulu.' };
+    clsAll(sel, (x) => Number(x.value) === q.items[x.dataset.i][1]);
+    return { correct: sel.every((x) => Number(x.value) === q.items[x.dataset.i][1]), given: sel.map((x) => q.groups[x.value]).join(' | ') };
+  }
+  if (q.type === 'cloze') {
+    const sel = [...f.querySelectorAll('select')];
+    if (sel.some((x) => x.value === '')) return { msg: 'Isi semua bagian yang rumpang dulu.' };
+    clsAll(sel, (x) => x.value === '0');
+    return { correct: sel.every((x) => x.value === '0'), given: sel.map((x) => x.selectedOptions[0].textContent).join(' | ') };
+  }
+  if (q.type === 'sim') {
+    const row = t.compute(params).find((r) => r.label === q.target.label);
+    const needOk = Object.entries(q.need || {}).every(([k, v]) => params[k] === v);
+    const val = row.text ? row.value : Number(row.value);
+    const hit = q.target.equals ? val === q.target.equals : val >= q.target.min && val <= q.target.max;
+    const shown = row.text ? val : `${fmt(val, row.digits ?? 2)} ${row.unit || ''}`;
+    return { correct: needOk && hit, given: `${q.target.label} = ${shown}`, note: `Nilai di simulasi sekarang: ${q.target.label} = ${shown}${needOk ? '' : ' (syarat belum terpenuhi)'}.` };
   }
   const inp = f.querySelector('input'), raw = inp.value, v = parseNumber(raw);
   if (Number.isNaN(v)) return { msg: 'Tulis jawaban berupa angka, misalnya 2280 atau 3,08.' };
@@ -541,6 +596,8 @@ function buildQuiz(t) {
     bar(); bindToggle();
     box.querySelectorAll('.qdot').forEach((b) => { b.onclick = () => go(Number(b.dataset.j)); });
     box.querySelectorAll('[data-step]').forEach((b) => { b.onclick = () => go(shown[pos + Number(b.dataset.step)]); });
+    const goSim = $('.go-sim', box);
+    if (goSim) goSim.onclick = () => { $('#tab-sim')?.click(); $('#stage-slot').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     const show3d = $('.show3d', box);
     if (show3d) show3d.onclick = () => { setParams(q.preset || {}); $('#stage-slot').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
     const f = $('.answer', box), fb = $('.feedback', box), art = $('.q', box);
@@ -559,11 +616,11 @@ function buildQuiz(t) {
     const say = (ok, html) => { fb.hidden = false; fb.className = `feedback ${ok === true ? 'good' : ok === false ? 'bad' : ''}`; fb.innerHTML = html; };
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const r = grade(q, f);
+      const r = grade(q, f, t);
       if (r.msg) return say(null, esc(r.msg));
       recordAnswer(pk(t), pi(t, i), r.correct, r.given);
       art.classList.remove('shake', 'pop'); void art.offsetWidth; art.classList.add(r.correct ? 'pop' : 'shake');
-      if (!r.correct) return say(false, `<strong>Belum tepat.</strong> Jawaban yang benar: ${esc(answerText(q))}. ${esc(q.explain)}`);
+      if (!r.correct) return say(false, q.type === 'sim' ? `<strong>Belum tercapai.</strong> ${esc(r.note)} Geser slider lagi lalu periksa ulang.` : `<strong>Belum tepat.</strong> Jawaban yang benar: ${esc(answerText(q))}. ${esc(q.explain)}`);
       burst($('button[type="submit"]', f));
       const dot = box.querySelector(`.qdot[data-j="${i}"]`);
       if (dot) { dot.classList.add('ok'); dot.textContent = '✓'; }
