@@ -10,10 +10,10 @@ Setiap topik berisi:
 
 | Bidang | Topik |
 |---|---|
-| Fisika | Panel Surya Atap Rumah · Turbin Angin Sidrap · Rem Regeneratif Kendaraan Listrik · Gerak Parabola |
-| Kimia | Elektrolisis Hidrogen Hijau · Stoikiometri Emisi Bahan Bakar · Paket Baterai Litium |
-| Biologi | Fotosintesis Hutan Kota · Mikroalga untuk Biofuel · Fermentasi Bioetanol Tebu |
-| Teknik Roket | Persamaan Roket Tsiolkovsky · Orbit Satelit dan Internet · Gaya Dorong dan Lepas Landas · Kecepatan Lepas Antarplanet |
+| Fisika | Kapal Feri & Hukum Archimedes · Suspensi Motor & Hukum Hooke · Pemanas Air & Kalor · Lensa Kamera HP & Kacamata |
+| Kimia | pH Air Kolam & Pengenceran · Makanan Basi & Laju Reaksi (Q₁₀) · Ban & Tabung Gas: Hukum Gas Ideal |
+| Biologi | Warna Bunga & Hukum Mendel · Gizi & Energi Tubuh (BMI, BMR) · Jantung & Zona Latihan |
+| Teknik Roket | Max-Q: Tekanan Dinamis · Transfer Hohmann · Parasut Kapsul & Kecepatan Terminal · Hukum Kepler III |
 | Coding & Cloud | Membuat Kode Mesin Penilai Otomatis · Konfigurasi & Deploy ke Vercel · Integrasi Google Sheets & Drive API · API Unduhan PDF Bertahap |
 | Teknik Industri | Rantai Pasok & Persediaan (EOQ) · Pengendalian Kualitas (SPC & Cpk) · Perencanaan & Pengendalian Produksi (PPIC) · OEE & Pengukuran Waktu Kerja · Peramalan Permintaan · Teori Antrian · Titik Impas (BEP) · Penjadwalan Mesin (FCFS/SPT/EDD) |
 | Teknik Listrik | Rangkaian Lampu Seri & Paralel · Transmisi Tegangan Tinggi & Trafo · Motor Listrik & Kendali IoT (semua dengan Lab Rangkaian seret & sambung) |
@@ -26,7 +26,7 @@ Setiap topik berisi:
 
 Setiap soal STEM berlabel **S / T / E / M**, dan setiap topik punya keempat jenis soal. Soal STEM tambahan untuk topik lama ada di `src/topics/stem-extra.js`.
 
-Setiap topik berisi **maksimal 6 soal** (diperiksa oleh `npm run check`). Topik Fisika, Teknik Roket, Kimia, Biologi, Teknik Listrik, dan Sejarah memakai set soal di `src/topics/soal-baru.js`. Setiap kali set itu diganti, isinya harus pengetahuan baru (bukan soal lama yang diulang) dan `PUTARAN` di `src/topics/index.js` dinaikkan, sehingga progres memakai kunci baru `<id>-v<PUTARAN>`. Bacaan Sejarah mendapat bagian baru (`extra`) yang ditempel di akhir bacaan, dan soalnya diambil dari bagian itu. Soal hitung Teknik Listrik menyebut rumus persis seperti di bagian "Rumus". Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di `q.pi` agar progres lama tetap cocok.
+Setiap topik berisi **maksimal 6 soal** (diperiksa oleh `npm run check`). Topik Teknik Listrik dan Sejarah memakai set soal di `src/topics/soal-baru.js`. Studi kasus Fisika, Kimia, Biologi, dan Teknik Roket diganti dengan topik baru (rumus dan metode baru), masing-masing dengan 6 soal STEM. Setiap kali set itu diganti, isinya harus pengetahuan baru (bukan soal lama yang diulang) dan `PUTARAN` di `src/topics/index.js` dinaikkan, sehingga progres memakai kunci baru `<id>-v<PUTARAN>`. Bacaan Sejarah mendapat bagian baru (`extra`) yang ditempel di akhir bacaan, dan soalnya diambil dari bagian itu. Soal hitung Teknik Listrik menyebut rumus persis seperti di bagian "Rumus". Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di `q.pi` agar progres lama tetap cocok.
 
 Soal yang sudah dijawab benar disembunyikan dari daftar soal (kotak centang *Sembunyikan soal yang sudah benar*, aktif secara bawaan), sehingga pengguna langsung melihat soal yang belum dikerjakan.
 

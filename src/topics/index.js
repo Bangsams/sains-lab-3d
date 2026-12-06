@@ -1,16 +1,4 @@
 // Daftar topik. Untuk menambah topik baru: buat file di folder ini lalu tambahkan ke array di bawah.
-import panelSurya from './panel-surya.js';
-import turbinAngin from './turbin-angin.js';
-import remRegeneratif from './rem-regeneratif.js';
-import hidrogenHijau from './hidrogen-hijau.js';
-import emisiBahanBakar from './emisi-bahan-bakar.js';
-import bateraiEv from './baterai-ev.js';
-import fotosintesis from './fotosintesis.js';
-import mikroalga from './mikroalga.js';
-import bioetanol from './bioetanol.js';
-import persamaanRoket from './persamaan-roket.js';
-import orbitSatelit from './orbit-satelit.js';
-import gayaDorong from './gaya-dorong.js';
 import mesinPenilai from './mesin-penilai.js';
 import deployVercel from './deploy-vercel.js';
 import integrasiApi from './integrasi-api.js';
@@ -35,8 +23,21 @@ import analisisFundamental from './analisis-fundamental.js';
 import rangkaianLampu from './rangkaian-lampu.js';
 import transmisiTeganganTinggi from './transmisi-tegangan-tinggi.js';
 import motorIot from './motor-iot.js';
-import gerakParabola from './gerak-parabola.js';
-import kecepatanLepas from './kecepatan-lepas.js';
+// Studi kasus Fisika, Kimia, Biologi, dan Teknik Roket (rumus dan metode baru)
+import apungArchimedes from './apung-archimedes.js';
+import pegasSuspensi from './pegas-suspensi.js';
+import kalorPemanas from './kalor-pemanas.js';
+import lensaKamera from './lensa-kamera.js';
+import phAir from './ph-air.js';
+import lajuReaksi from './laju-reaksi.js';
+import gasIdeal from './gas-ideal.js';
+import genetikaMendel from './genetika-mendel.js';
+import giziEnergi from './gizi-energi.js';
+import jantungOlahraga from './jantung-olahraga.js';
+import maxQ from './max-q.js';
+import transferHohmann from './transfer-hohmann.js';
+import parasutKapsul from './parasut-kapsul.js';
+import hukumKepler from './hukum-kepler.js';
 import titikImpas from './titik-impas.js';
 import penjadwalanMesin from './penjadwalan-mesin.js';
 // Sejarah: bacaan santai (teks + soal pemahaman, tanpa hitungan)
@@ -97,10 +98,10 @@ export const TAGS = {
 };
 
 const ALL = [
-  panelSurya, turbinAngin, remRegeneratif, gerakParabola,
-  hidrogenHijau, emisiBahanBakar, bateraiEv,
-  fotosintesis, mikroalga, bioetanol,
-  persamaanRoket, orbitSatelit, gayaDorong, kecepatanLepas,
+  apungArchimedes, pegasSuspensi, kalorPemanas, lensaKamera,
+  phAir, lajuReaksi, gasIdeal,
+  genetikaMendel, giziEnergi, jantungOlahraga,
+  maxQ, transferHohmann, parasutKapsul, hukumKepler,
   mesinPenilai, deployVercel, integrasiApi, unduhBertahap,
   rantaiPasok, stokPengaman, kendaliMutu, ppic, oeeStudiKerja, peramalanPermintaan, antrianLayanan, titikImpas, penjadwalanMesin,
   rangkaianLampu, transmisiTeganganTinggi, motorIot,

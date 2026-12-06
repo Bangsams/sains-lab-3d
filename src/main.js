@@ -2,7 +2,7 @@ import { Stage } from './lib/engine.js';
 import { mountIde } from './lib/ide.js';
 import { mountWiring } from './lib/wiring.js';
 import { account, initAccount, isSolved, recordAnswer, logout, mountGoogleButton } from './lib/account.js';
-import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM, PUTARAN } from './topics/index.js';
+import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } from './topics/index.js';
 // Kunci penyimpanan progres soal: topik yang soalnya disusun ulang memakai progressKey baru.
 const pk = (t) => t.progressKey || t.id;
 // Nomor soal untuk progres: topik yang dipangkas menyimpan nomor aslinya di q.pi agar progres lama tetap cocok.
@@ -129,7 +129,7 @@ function renderHome() {
     <section class="hero">
       <div class="hero-text">
         <p class="eyebrow">Sains · Teknologi · Engineering · Matematika</p>
-        <h1>Belajar STEM dari panel surya, pabrik, chip, listrik, pasar, keamanan siber, sampai sejarah dunia.</h1>
+        <h1>Belajar STEM dari kapal feri, roket, jantung, chip, listrik, pasar, keamanan siber, sampai sejarah dunia.</h1>
         <p class="lede">${hello}Pilih bidang di bawah untuk membuka daftar topiknya. Setiap topik STEM punya simulasi 3D, studi kasus dari Indonesia, dan soal berlabel S, T, E, atau M. Bidang Sejarah Dunia Singkat berisi bacaan santai dengan soal pemahaman.</p>
       </div>
       <dl class="stats">
@@ -138,13 +138,14 @@ function renderHome() {
         <div><dt>Soal kamu jawab benar</dt><dd>${done}</dd></div>
       </dl>
     </section>
-    ${ui.seenNews === PUTARAN ? '' : `
+    ${ui.seenNews === NEWS ? '' : `
     <section class="news" aria-label="Yang baru">
-      <div><p class="news-title">✨ Yang baru di Sams Lab</p>
+      <div><p class="news-title">✨ Yang baru: 14 studi kasus STEM dengan rumus baru</p>
         <ul>
-          <li><strong>4 tipe soal baru:</strong> ✍️ isian kata, 🗂️ kelompokkan, 🧩 lengkapi kalimat, dan 🎯 tantangan simulasi (geser slider 3D sampai target tercapai).</li>
-          <li><strong>6 soal baru dengan pengetahuan baru</strong> di Fisika, Teknik Roket, Kimia, Biologi, Teknik Listrik, dan Sejarah. Progresnya dimulai dari nol.</li>
-          <li><strong>8 bacaan Sejarah diperpanjang</strong> dengan bagian “Lebih jauh” berisi fakta baru.</li>
+          <li><strong>Fisika:</strong> Hukum Archimedes (kapal feri), Hukum Hooke (suspensi motor), Kalor (pemanas air), Lensa (kamera HP & kacamata).</li>
+          <li><strong>Kimia:</strong> pH & pengenceran (kolam ikan), Laju reaksi & aturan Q₁₀ (makanan basi), Gas ideal PV = nRT (ban & tabung LPG).</li>
+          <li><strong>Biologi:</strong> Genetika Mendel (kotak Punnett), BMI–BMR–TDEE (gizi), Curah jantung & zona latihan.</li>
+          <li><strong>Teknik Roket:</strong> Max-Q (tekanan dinamis), Transfer Hohmann (vis-viva), Parasut & kecepatan terminal, Hukum Kepler III.</li>
         </ul></div>
       <button type="button" class="ghost sm" id="news-close">Mengerti</button>
     </section>`}
@@ -159,7 +160,7 @@ function renderHome() {
     </section>
     <div id="groups"></div>`;
   const nc = $('#news-close');
-  if (nc) nc.onclick = () => { ui.seenNews = PUTARAN; saveUi(); $('.news').remove(); };
+  if (nc) nc.onclick = () => { ui.seenNews = NEWS; saveUi(); $('.news').remove(); };
   $('#f-q').addEventListener('input', (e) => { filter.q = e.target.value; drawGroups(); });
   $('#f-tag').addEventListener('change', (e) => { filter.tag = e.target.value; drawGroups(); });
   app.querySelectorAll('[data-all]').forEach((b) => b.addEventListener('click', () => {
@@ -437,6 +438,8 @@ const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 // Kalimat rumpang ditulis dengan [[benar|pengecoh|…]]; pilihan pertama adalah jawabannya.
 const clozeParts = (q) => q.text.split(/\[\[(.+?)\]\]/g);
 const LETTER = 'ABCDEFGH';
+// Naikkan setiap ada pembaruan konten agar kotak "Yang baru" muncul lagi.
+const NEWS = 5;
 const NEWTYPES = ['fill', 'group', 'cloze', 'sim', 'order', 'match', 'tf', 'multi'];
 const QICON = { fill: '✍️', group: '🗂️', cloze: '🧩', sim: '🎯', order: '🔢', match: '🔗', tf: '✅', multi: '☑️' };
 // Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
