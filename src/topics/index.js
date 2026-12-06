@@ -3,26 +3,16 @@ import mesinPenilai from './mesin-penilai.js';
 import deployVercel from './deploy-vercel.js';
 import integrasiApi from './integrasi-api.js';
 import unduhBertahap from './unduh-bertahap.js';
-import rantaiPasok from './rantai-pasok.js';
-import stokPengaman from './stok-pengaman.js';
-import kendaliMutu from './kendali-mutu.js';
-import ppic from './ppic.js';
 import fabrikasiWafer from './fabrikasi-wafer.js';
 import transistorMosfet from './transistor-mosfet.js';
 import fotolitografi from './fotolitografi.js';
 import kataSandi from './kata-sandi.js';
 import injeksiSql from './injeksi-sql.js';
 import jaringanFirewall from './jaringan-firewall.js';
-import oeeStudiKerja from './oee-studi-kerja.js';
-import peramalanPermintaan from './peramalan-permintaan.js';
-import antrianLayanan from './antrian-layanan.js';
 import keseimbanganPasar from './keseimbangan-pasar.js';
 import pdbInflasi from './pdb-inflasi.js';
 import pilihAset from './pilih-aset.js';
 import analisisFundamental from './analisis-fundamental.js';
-import rangkaianLampu from './rangkaian-lampu.js';
-import transmisiTeganganTinggi from './transmisi-tegangan-tinggi.js';
-import motorIot from './motor-iot.js';
 // Studi kasus Fisika, Kimia, Biologi, dan Teknik Roket (rumus dan metode baru)
 import apungArchimedes from './apung-archimedes.js';
 import pegasSuspensi from './pegas-suspensi.js';
@@ -38,19 +28,31 @@ import maxQ from './max-q.js';
 import transferHohmann from './transfer-hohmann.js';
 import parasutKapsul from './parasut-kapsul.js';
 import hukumKepler from './hukum-kepler.js';
-import titikImpas from './titik-impas.js';
-import penjadwalanMesin from './penjadwalan-mesin.js';
-// Sejarah: bacaan santai (teks + soal pemahaman, tanpa hitungan)
-import sejarah1 from './sejarah-1-awal-manusia.js';
-import sejarah2 from './sejarah-2-peradaban-sungai.js';
-import sejarah3 from './sejarah-3-zaman-klasik.js';
-import sejarah4 from './sejarah-4-abad-pertengahan.js';
-import sejarah5 from './sejarah-5-renaisans-penjelajahan.js';
-import sejarah6 from './sejarah-6-zaman-revolusi.js';
-import sejarah7 from './sejarah-7-perang-dunia.js';
-import sejarah8 from './sejarah-8-dunia-modern.js';
 import { LABELS, EXTRA } from './stem-extra.js';
 import { BARU } from './soal-baru.js';
+// Teknik Listrik: studi kasus baru (lab rangkaian lama tetap dipakai lewat src/labs)
+import kapasitorKilat from './kapasitor-kilat.js';
+import faktorDaya from './faktor-daya.js';
+import pltaBendungan from './plta-bendungan.js';
+// Teknik Industri: studi kasus baru
+import angkatNiosh from './angkat-niosh.js';
+import npvInvestasi from './npv-investasi.js';
+import lokasiGudang from './lokasi-gudang.js';
+import keandalanSistem from './keandalan-sistem.js';
+import programLinear from './program-linear.js';
+import kurvaBelajar from './kurva-belajar.js';
+import hukumLittle from './hukum-little.js';
+import penyusutanAset from './penyusutan-aset.js';
+import mrpSepeda from './mrp-sepeda.js';
+// Sejarah: bacaan santai (teks + soal pemahaman, tanpa hitungan)
+import sejarahA from './sejarah-a-nusantara-kuno.js';
+import sejarahB from './sejarah-b-kesultanan-islam.js';
+import sejarahC from './sejarah-c-utsmani-mughal.js';
+import sejarahD from './sejarah-d-asia-timur.js';
+import sejarahE from './sejarah-e-amerika-afrika.js';
+import sejarahF from './sejarah-f-sains-modern.js';
+import sejarahG from './sejarah-g-pergerakan-nasional.js';
+import sejarahH from './sejarah-h-ekonomi-dunia.js';
 
 export const SUBJECTS = {
   fisika: { name: 'Fisika', short: 'FIS', icon: '⚡' },
@@ -103,12 +105,12 @@ const ALL = [
   genetikaMendel, giziEnergi, jantungOlahraga,
   maxQ, transferHohmann, parasutKapsul, hukumKepler,
   mesinPenilai, deployVercel, integrasiApi, unduhBertahap,
-  rantaiPasok, stokPengaman, kendaliMutu, ppic, oeeStudiKerja, peramalanPermintaan, antrianLayanan, titikImpas, penjadwalanMesin,
-  rangkaianLampu, transmisiTeganganTinggi, motorIot,
+  angkatNiosh, npvInvestasi, lokasiGudang, keandalanSistem, programLinear, kurvaBelajar, hukumLittle, penyusutanAset, mrpSepeda,
+  kapasitorKilat, faktorDaya, pltaBendungan,
   keseimbanganPasar, pdbInflasi, pilihAset, analisisFundamental,
   fabrikasiWafer, transistorMosfet, fotolitografi,
   kataSandi, injeksiSql, jaringanFirewall,
-  sejarah1, sejarah2, sejarah3, sejarah4, sejarah5, sejarah6, sejarah7, sejarah8,
+  sejarahA, sejarahB, sejarahC, sejarahD, sejarahE, sejarahF, sejarahG, sejarahH,
 ];
 
 // Soal lama diberi label STEM, lalu soal STEM tambahan ditaruh di belakang (indeks lama tetap).
@@ -125,7 +127,7 @@ for (const t of ALL) {
 //   Naikkan PUTARAN setiap kali BARU diisi set soal (dan pengetahuan) yang baru.
 // - Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di q.pi agar progres lama tetap cocok.
 export const MAX_SOAL = 6;
-export const PUTARAN = 4;
+export const PUTARAN = 5;
 const KIND = { S: 'Konsep', T: 'Teknologi', E: 'Rekayasa', M: 'Hitung' };
 for (const t of ALL) {
   const baru = BARU[t.id];

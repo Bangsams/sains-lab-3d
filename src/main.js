@@ -140,12 +140,11 @@ function renderHome() {
     </section>
     ${ui.seenNews === NEWS ? '' : `
     <section class="news" aria-label="Yang baru">
-      <div><p class="news-title">✨ Yang baru: 14 studi kasus STEM dengan rumus baru</p>
+      <div><p class="news-title">✨ Yang baru: 20 studi kasus & bacaan baru, progres lama direset</p>
         <ul>
-          <li><strong>Fisika:</strong> Hukum Archimedes (kapal feri), Hukum Hooke (suspensi motor), Kalor (pemanas air), Lensa (kamera HP & kacamata).</li>
-          <li><strong>Kimia:</strong> pH & pengenceran (kolam ikan), Laju reaksi & aturan Q₁₀ (makanan basi), Gas ideal PV = nRT (ban & tabung LPG).</li>
-          <li><strong>Biologi:</strong> Genetika Mendel (kotak Punnett), BMI–BMR–TDEE (gizi), Curah jantung & zona latihan.</li>
-          <li><strong>Teknik Roket:</strong> Max-Q (tekanan dinamis), Transfer Hohmann (vis-viva), Parasut & kecepatan terminal, Hukum Kepler III.</li>
+          <li><strong>Teknik Industri:</strong> Ergonomi angkat NIOSH, NPV & payback, Lokasi gudang (pusat gravitasi), Keandalan seri–paralel, Program linear, Kurva belajar, Hukum Little, Penyusutan aset, MRP & BOM.</li>
+          <li><strong>Teknik Listrik:</strong> Kapasitor (lampu kilat & AED), Faktor daya 3 fasa di pabrik, PLTA bendungan. Lab Rangkaian tetap ada.</li>
+          <li><strong>Sejarah Dunia:</strong> Kerajaan awal Nusantara, Kesultanan Islam, Utsmani & Mughal, Asia Timur, Amerika Latin & Afrika, Penemuan sains, Pergerakan nasional, Ekonomi dunia.</li>
         </ul></div>
       <button type="button" class="ghost sm" id="news-close">Mengerti</button>
     </section>`}
@@ -439,7 +438,7 @@ const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 const clozeParts = (q) => q.text.split(/\[\[(.+?)\]\]/g);
 const LETTER = 'ABCDEFGH';
 // Naikkan setiap ada pembaruan konten agar kotak "Yang baru" muncul lagi.
-const NEWS = 5;
+const NEWS = 6;
 const NEWTYPES = ['fill', 'group', 'cloze', 'sim', 'order', 'match', 'tf', 'multi'];
 const QICON = { fill: '✍️', group: '🗂️', cloze: '🧩', sim: '🎯', order: '🔢', match: '🔗', tf: '✅', multi: '☑️' };
 // Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
