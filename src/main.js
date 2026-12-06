@@ -2,7 +2,7 @@ import { Stage } from './lib/engine.js';
 import { mountIde } from './lib/ide.js';
 import { mountWiring } from './lib/wiring.js';
 import { account, initAccount, isSolved, recordAnswer, logout, mountGoogleButton } from './lib/account.js';
-import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } from './topics/index.js';
+import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM, PUTARAN } from './topics/index.js';
 // Kunci penyimpanan progres soal: topik yang soalnya disusun ulang memakai progressKey baru.
 const pk = (t) => t.progressKey || t.id;
 // Nomor soal untuk progres: topik yang dipangkas menyimpan nomor aslinya di q.pi agar progres lama tetap cocok.
@@ -138,6 +138,16 @@ function renderHome() {
         <div><dt>Soal kamu jawab benar</dt><dd>${done}</dd></div>
       </dl>
     </section>
+    ${ui.seenNews === PUTARAN ? '' : `
+    <section class="news" aria-label="Yang baru">
+      <div><p class="news-title">✨ Yang baru di Sams Lab</p>
+        <ul>
+          <li><strong>4 tipe soal baru:</strong> ✍️ isian kata, 🗂️ kelompokkan, 🧩 lengkapi kalimat, dan 🎯 tantangan simulasi (geser slider 3D sampai target tercapai).</li>
+          <li><strong>6 soal baru dengan pengetahuan baru</strong> di Fisika, Teknik Roket, Kimia, Biologi, Teknik Listrik, dan Sejarah. Progresnya dimulai dari nol.</li>
+          <li><strong>8 bacaan Sejarah diperpanjang</strong> dengan bagian “Lebih jauh” berisi fakta baru.</li>
+        </ul></div>
+      <button type="button" class="ghost sm" id="news-close">Mengerti</button>
+    </section>`}
     <section class="filters" aria-label="Saring topik">
       <label class="field"><span>Cari topik</span><input type="search" id="f-q" placeholder="mis. chip, antrian, saham, piramida" value="${esc(filter.q)}"></label>
       <label class="field"><span>Konteks</span>
@@ -148,6 +158,8 @@ function renderHome() {
       </span>
     </section>
     <div id="groups"></div>`;
+  const nc = $('#news-close');
+  if (nc) nc.onclick = () => { ui.seenNews = PUTARAN; saveUi(); $('.news').remove(); };
   $('#f-q').addEventListener('input', (e) => { filter.q = e.target.value; drawGroups(); });
   $('#f-tag').addEventListener('change', (e) => { filter.tag = e.target.value; drawGroups(); });
   app.querySelectorAll('[data-all]').forEach((b) => b.addEventListener('click', () => {
@@ -195,10 +207,11 @@ function card(t, ix = 0) {
   const s = doneCount(t), n = t.questions.length;
   return `
     <a class="card${s >= n ? ' done' : ''}" href="#${t.id}" data-subject="${t.subject}" style="--i:${ix}">
-      ${s >= n ? '<span class="pill done">Tuntas ✓</span>' : t.beginner ? '<span class="pill">Ramah pemula</span>' : t.fresh ? '<span class="pill new">Baru</span>' : ''}
+      <span class="pills">${s >= n ? '<span class="pill done">Tuntas ✓</span>' : ''}${t.newSet && s < n ? '<span class="pill new">✨ 6 soal baru</span>' : t.fresh && s < n ? '<span class="pill new">Topik baru</span>' : ''}${t.beginner ? '<span class="pill">Ramah pemula</span>' : ''}</span>
       <h3>${esc(t.title)}</h3>
       <p>${esc(t.summary)}</p>
       <span class="tags">${t.tags.map((g) => `<span>${TAGS[g]}</span>`).join('')}${t.lab ? '<span class="lab-tag">Lab kode</span>' : ''}${t.wiring ? '<span class="lab-tag">Lab rangkaian</span>' : ''}${t.reading ? `<span class="read-tag">Bacaan ${t.minutes} menit</span>` : ''}</span>
+      ${t.newSet ? `<span class="qtypes" title="Jenis soal di topik ini">${[...new Set(t.questions.map((q) => q.type))].filter((x) => NEWTYPES.includes(x)).map((x) => `<span>${QICON[x]} ${QTYPES[x]}</span>`).join('')}</span>` : ''}
       <span class="progress" aria-label="${s} dari ${n} soal benar"><span style="width:${(s / n) * 100}%"></span></span>
       <span class="progress-text">${s}/${n} soal benar</span>
     </a>`;
@@ -424,6 +437,8 @@ const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 // Kalimat rumpang ditulis dengan [[benar|pengecoh|…]]; pilihan pertama adalah jawabannya.
 const clozeParts = (q) => q.text.split(/\[\[(.+?)\]\]/g);
 const LETTER = 'ABCDEFGH';
+const NEWTYPES = ['fill', 'group', 'cloze', 'sim', 'order', 'match', 'tf', 'multi'];
+const QICON = { fill: '✍️', group: '🗂️', cloze: '🧩', sim: '🎯', order: '🔢', match: '🔗', tf: '✅', multi: '☑️' };
 // Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
 function shuffled(n, seed) {
   const a = [...Array(n).keys()];

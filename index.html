@@ -538,6 +538,14 @@ details.subject > summary .progress span, .card .progress span { transition: wid
 .sim-task { display: grid; gap: 8px; padding: 12px; border: 1px dashed rgba(255, 163, 107, .5); border-radius: 10px; background: rgba(255, 163, 107, .06); }
 .sim-target { margin: 0; font-size: .92rem; }
 .reading .more { margin-top: 26px; padding-top: 18px; border-top: 1px dashed var(--line); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills:empty { display: none; }
+.qtypes { display: flex; flex-wrap: wrap; gap: 6px; }
+.qtypes span { font-size: .72rem; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255, 163, 107, .35); color: var(--warm); background: rgba(255, 163, 107, .06); }
+.news { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; margin: 0 0 20px; padding: 14px 18px; border: 1px solid rgba(255, 163, 107, .45); border-radius: 12px; background: linear-gradient(120deg, rgba(255, 163, 107, .12), rgba(147, 182, 255, .08)); animation: fade .4s ease both; }
+.news-title { margin: 0 0 6px; font: 700 1.05rem var(--font-display); color: var(--warm); }
+.news ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .92rem; }
+@media (max-width: 600px) { .news { flex-direction: column; } }
 /* HP & tablet: simulasi lebih pendek, soal mudah dijangkau */
 @media (max-width: 900px) {
   .stage { height: 42vh; min-height: 250px; max-height: 380px; }
