@@ -49,7 +49,7 @@ import sejarah6 from './sejarah-6-zaman-revolusi.js';
 import sejarah7 from './sejarah-7-perang-dunia.js';
 import sejarah8 from './sejarah-8-dunia-modern.js';
 import { LABELS, EXTRA } from './stem-extra.js';
-import { PEMULA, VARIASI, TAMBAHAN } from './variasi.js';
+import { BARU } from './soal-baru.js';
 
 export const SUBJECTS = {
   fisika: { name: 'Fisika', short: 'FIS', icon: '⚡' },
@@ -119,17 +119,24 @@ for (const t of ALL) {
   ];
 }
 
-// Kimia & Biologi dasar versi pemula (soal diganti, progres memakai kunci baru),
-// lalu soal berformat baru (Benar/Salah, pilih banyak, urutkan, pasangkan) di belakang soal lama.
+// Maksimal 6 soal per topik.
+// - Topik di BARU mendapat 6 soal baru dan progressKey baru (`<id>-v3`), jadi soal lama yang sudah dikerjakan hilang.
+// - Topik lain yang lebih dari 6 soal dipangkas; nomor asli soal disimpan di q.pi agar progres lama tetap cocok.
+export const MAX_SOAL = 6;
+const KIND = { S: 'Konsep', T: 'Teknologi', E: 'Rekayasa', M: 'Hitung' };
 for (const t of ALL) {
-  const easy = PEMULA[t.id];
-  if (easy) {
-    t.summary = easy.summary;
-    t.questions = easy.questions.map((q) => ({ kind: 'Dasar', ...q }));
-    t.progressKey = `${t.id}-dasar`;
-    t.beginner = true;
-  } else {
-    t.questions.push(...(VARIASI[t.id] || []), ...(TAMBAHAN[t.id] || []));
+  const baru = BARU[t.id];
+  if (baru) {
+    if (baru.summary) t.summary = baru.summary;
+    if (baru.beginner) t.beginner = true;
+    t.questions = baru.questions.map((q) => ({ kind: t.reading ? 'Pemahaman bacaan' : baru.beginner ? 'Dasar' : KIND[q.stem], preset: {}, ...q }));
+    t.progressKey = `${t.id}-v3`;
+  } else if (t.questions.length > MAX_SOAL) {
+    const qs = t.questions.map((q, i) => ({ ...q, pi: q.pi ?? i }));
+    const keep = new Set();
+    if (!t.reading) for (const k of ['S', 'T', 'E', 'M']) { const at = qs.findIndex((q) => q.stem === k); if (at >= 0) keep.add(at); }
+    for (let i = 0; keep.size < MAX_SOAL && i < qs.length; i++) keep.add(i);
+    t.questions = qs.filter((q, i) => keep.has(i));
   }
 }
 

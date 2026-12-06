@@ -1,10 +1,14 @@
 import { Stage } from './lib/engine.js';
 import { mountIde } from './lib/ide.js';
 import { mountWiring } from './lib/wiring.js';
-import { account, initAccount, solvedCount, isSolved, recordAnswer, logout, mountGoogleButton } from './lib/account.js';
+import { account, initAccount, isSolved, recordAnswer, logout, mountGoogleButton } from './lib/account.js';
 import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } from './topics/index.js';
 // Kunci penyimpanan progres soal: topik yang soalnya disusun ulang memakai progressKey baru.
 const pk = (t) => t.progressKey || t.id;
+// Nomor soal untuk progres: topik yang dipangkas menyimpan nomor aslinya di q.pi agar progres lama tetap cocok.
+const pi = (t, i) => t.questions[i]?.pi ?? i;
+const solved = (t, i) => isSolved(pk(t), pi(t, i));
+const doneCount = (t) => t.questions.filter((q, i) => solved(t, i)).length;
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const app = $('#app');
@@ -118,7 +122,7 @@ function renderHome() {
   if (stage) stage.paused = true;
   document.title = 'Sams Lab';
   const total = TOPICS.reduce((n, t) => n + t.questions.length, 0);
-  const done = TOPICS.reduce((n, t) => n + solvedCount(pk(t)), 0);
+  const done = TOPICS.reduce((n, t) => n + doneCount(t), 0);
   const hello = account.user ? `Halo, ${esc(account.user.name.split(' ')[0])}. ` : '';
   app.innerHTML = `
     ${account.mode === 'guest' && account.reason ? `<p class="banner">${esc(account.reason)}</p>` : ''}
@@ -167,7 +171,7 @@ function drawGroups() {
       if (!list.length) return '';
       shown += list.length;
       const all = TOPICS.filter((t) => t.subject === k);
-      const n = all.reduce((s, t) => s + t.questions.length, 0), d = all.reduce((s, t) => s + solvedCount(pk(t)), 0);
+      const n = all.reduce((s, t) => s + t.questions.length, 0), d = all.reduce((s, t) => s + doneCount(t), 0);
       const open = searching || ui.open[k];
       return `
         <details class="subject" data-subject="${k}"${open ? ' open' : ''}>
@@ -188,7 +192,7 @@ function drawGroups() {
 }
 
 function card(t, ix = 0) {
-  const s = solvedCount(pk(t)), n = t.questions.length;
+  const s = doneCount(t), n = t.questions.length;
   return `
     <a class="card${s >= n ? ' done' : ''}" href="#${t.id}" data-subject="${t.subject}" style="--i:${ix}">
       ${s >= n ? '<span class="pill done">Tuntas ✓</span>' : t.beginner ? '<span class="pill">Ramah pemula</span>' : t.fresh ? '<span class="pill new">Baru</span>' : ''}
@@ -210,7 +214,7 @@ function renderHistory() {
   const byOldId = Object.fromEntries(TOPICS.filter((t) => pk(t) !== t.id).map((t) => [t.id, t]));
   const tried = hist.length, right = hist.filter((h) => h.ok).length;
   const stemDone = Object.fromEntries(Object.keys(STEM).map((k) => [k, [0, 0]]));
-  TOPICS.forEach((t) => t.questions.forEach((q, i) => { if (!q.stem) return; stemDone[q.stem][1]++; if (isSolved(pk(t), i)) stemDone[q.stem][0]++; }));
+  TOPICS.forEach((t) => t.questions.forEach((q, i) => { if (!q.stem) return; stemDone[q.stem][1]++; if (solved(t, i)) stemDone[q.stem][0]++; }));
   app.innerHTML = `
     <nav class="crumbs"><a href="#">← Beranda</a><span>Riwayat soal</span></nav>
     <header class="topic-head"><h1>Riwayat soal${account.user ? ` · ${esc(account.user.name)}` : ''}</h1>
@@ -220,7 +224,7 @@ function renderHistory() {
     <div class="table-wrap"><table class="hist">
       <thead><tr><th>Waktu</th><th>Topik</th><th>Soal</th><th>STEM</th><th>Jawaban</th><th>Hasil</th></tr></thead>
       <tbody>${hist.slice(0, 300).map((h) => {
-        const t = byTopic[h.topic] || byOldId[h.topic], q = byTopic[h.topic]?.questions[h.q];
+        const t = byTopic[h.topic] || byOldId[h.topic], q = byTopic[h.topic]?.questions.find((x, k) => (x.pi ?? k) === h.q);
         return `<tr>
           <td>${new Date(h.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</td>
           <td>${t ? `<a href="#${t.id}">${esc(t.title)}</a>` : esc(h.topic)}</td>
@@ -498,7 +502,7 @@ function buildQuiz(t) {
   // Soal yang sudah dijawab benar disembunyikan (bisa ditampilkan lagi lewat kotak centang).
   if (ui.hideDone === undefined) ui.hideDone = true;
   const sf = $('#stem-filter');
-  const pool = () => all.filter((i) => (!sf || sf.value === 'all' || t.questions[i].stem === sf.value) && !(ui.hideDone && isSolved(pk(t), i)));
+  const pool = () => all.filter((i) => (!sf || sf.value === 'all' || t.questions[i].stem === sf.value) && !(ui.hideDone && solved(t, i)));
   let shown = pool(), cur = shown[0] ?? 0;
   const go = (i, apply = true) => {
     shown = pool();
@@ -508,12 +512,12 @@ function buildQuiz(t) {
   };
   if (sf) sf.addEventListener('change', () => go(cur, false));
   function bar() {
-    const done = all.filter((i) => isSolved(pk(t), i)).length;
+    const done = all.filter((i) => solved(t, i)).length;
     $('.qscore', box).innerHTML = `<b>${done}</b>/${all.length} benar`;
     $('.qprog span', box).style.width = `${(done / all.length) * 100}%`;
   }
   function draw() {
-    const doneN = all.filter((k) => isSolved(pk(t), k)).length;
+    const doneN = all.filter((k) => solved(t, k)).length;
     const toggle = `<label class="hide-done"><input type="checkbox" id="hide-done"${ui.hideDone ? ' checked' : ''}> Sembunyikan soal yang sudah benar${doneN ? ` (${doneN})` : ''}</label>`;
     const bindToggle = () => { $('#hide-done', box).onchange = (e) => { ui.hideDone = e.target.checked; saveUi(); go(cur, false); }; };
     if (!shown.length) {
@@ -522,11 +526,11 @@ function buildQuiz(t) {
     }
     const i = cur, q = t.questions[i], pos = shown.indexOf(i);
     box.innerHTML = `${toggle}
-      <div class="qbar"><div class="qdots" role="group" aria-label="Pilih soal">${shown.map((k) => `<button type="button" class="qdot${k === i ? ' on' : ''}${isSolved(pk(t), k) ? ' ok' : ''}" data-j="${k}" aria-current="${k === i}" title="${QTYPES[t.questions[k].type]}" aria-label="Soal ${k + 1}, ${QTYPES[t.questions[k].type]}${isSolved(pk(t), k) ? ', sudah benar' : ''}">${isSolved(pk(t), k) ? '✓' : k + 1}</button>`).join('')}</div>
+      <div class="qbar"><div class="qdots" role="group" aria-label="Pilih soal">${shown.map((k) => `<button type="button" class="qdot${k === i ? ' on' : ''}${solved(t, k) ? ' ok' : ''}" data-j="${k}" aria-current="${k === i}" title="${QTYPES[t.questions[k].type]}" aria-label="Soal ${k + 1}, ${QTYPES[t.questions[k].type]}${solved(t, k) ? ', sudah benar' : ''}">${solved(t, k) ? '✓' : k + 1}</button>`).join('')}</div>
         <span class="qscore"></span></div>
       <div class="qprog"><span></span></div>
       <article class="q" data-stem="${q.stem}">
-        <div class="q-head"><span class="q-no">Soal ${i + 1}/${all.length}</span>${q.stem ? `<span class="stem-badge" data-stem="${q.stem}" title="${STEM[q.stem].name}">${q.stem}</span>` : ''}<span class="kind">${esc(q.kind)}</span><span class="qtype">${QTYPES[q.type]}</span>${isSolved(pk(t), i) ? '<span class="ok-badge">✓ Benar</span>' : ''}
+        <div class="q-head"><span class="q-no">Soal ${i + 1}/${all.length}</span>${q.stem ? `<span class="stem-badge" data-stem="${q.stem}" title="${STEM[q.stem].name}">${q.stem}</span>` : ''}<span class="kind">${esc(q.kind)}</span><span class="qtype">${QTYPES[q.type]}</span>${solved(t, i) ? '<span class="ok-badge">✓ Benar</span>' : ''}
           ${t.reading ? '' : '<button type="button" class="chip-btn show3d" title="Atur model 3D sesuai soal ini">◈ Lihat di 3D</button>'}</div>
         <p class="q-prompt">${esc(q.prompt)}</p>
         ${q.hint ? `<details class="hint"><summary>Petunjuk</summary><p>${esc(q.hint)}</p></details>` : ''}
@@ -557,7 +561,7 @@ function buildQuiz(t) {
       e.preventDefault();
       const r = grade(q, f);
       if (r.msg) return say(null, esc(r.msg));
-      recordAnswer(pk(t), i, r.correct, r.given);
+      recordAnswer(pk(t), pi(t, i), r.correct, r.given);
       art.classList.remove('shake', 'pop'); void art.offsetWidth; art.classList.add(r.correct ? 'pop' : 'shake');
       if (!r.correct) return say(false, `<strong>Belum tepat.</strong> Jawaban yang benar: ${esc(answerText(q))}. ${esc(q.explain)}`);
       burst($('button[type="submit"]', f));
@@ -565,7 +569,7 @@ function buildQuiz(t) {
       if (dot) { dot.classList.add('ok'); dot.textContent = '✓'; }
       if (!$('.ok-badge', art)) $('.qtype', art).insertAdjacentHTML('afterend', '<span class="ok-badge">✓ Benar</span>');
       bar();
-      const left = all.filter((k) => !isSolved(pk(t), k) && (!sf || sf.value === 'all' || t.questions[k].stem === sf.value)), nx = left.find((k) => k > i) ?? left[0];
+      const left = all.filter((k) => !solved(t, k) && (!sf || sf.value === 'all' || t.questions[k].stem === sf.value)), nx = left.find((k) => k > i) ?? left[0];
       say(true, `<strong>${left.length ? 'Benar!' : 'Sempurna! Semua soal di sini sudah benar 🎉'}</strong> ${esc(q.explain)}${nx !== undefined ? `<br><button type="button" class="primary sm next-q">Lanjut ke soal ${nx + 1} →</button>` : ''}`);
       const nb = $('.next-q', fb);
       if (nb) nb.onclick = () => go(nx);

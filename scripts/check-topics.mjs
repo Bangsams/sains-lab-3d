@@ -14,11 +14,12 @@ const mod = await import('data:text/javascript;base64,' + Buffer.from(out.output
 const { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } = mod;
 const errors = [];
 const ids = new Set();
-const files = readdirSync('src/topics').filter((f) => !['index.js', 'stem-extra.js', 'variasi.js'].includes(f));
+const files = readdirSync('src/topics').filter((f) => !['index.js', 'stem-extra.js', 'soal-baru.js'].includes(f));
 if (files.length !== TOPICS.length) errors.push(`Ada ${files.length} file topik tetapi ${TOPICS.length} terdaftar di index.js`);
 for (const t of TOPICS) {
   const where = `[${t.id}]`;
   if (ids.has(t.id)) errors.push(`${where} id ganda`);
+  if (t.questions.length > 6) errors.push(`${where} maksimal 6 soal per topik (sekarang ${t.questions.length})`);
   ids.add(t.id);
   if (!/^[a-z0-9-]+$/.test(t.id)) errors.push(`${where} id hanya boleh huruf kecil, angka, dan tanda hubung`);
   if (!SUBJECTS[t.subject]) errors.push(`${where} subject tidak dikenal: ${t.subject}`);
@@ -86,7 +87,7 @@ for (const t of TOPICS) {
     if (q.type === 'multi' && !(Array.isArray(q.answer) && q.answer.length && q.answer.every((k) => k >= 0 && k < q.options.length) && new Set(q.answer).size === q.answer.length)) errors.push(`${w}: jawaban pilih-banyak harus daftar indeks yang valid`);
     if (q.type === 'order' && !(q.items?.length >= 3 && new Set(q.items).size === q.items.length)) errors.push(`${w}: soal urutkan butuh minimal 3 butir unik`);
     if (q.type === 'match' && !(q.pairs?.length >= 3 && q.pairs.every((x) => x.length === 2 && x[0] && x[1]) && new Set(q.pairs.map((x) => x[1])).size === q.pairs.length)) errors.push(`${w}: soal pasangkan butuh minimal 3 pasangan dengan jawaban unik`);
-    if (t.subject === 'industri' && t.questions.length > 6 && i === 0) errors.push(`${where} Teknik Industri maksimal 6 soal per topik`);
+
     if (q.type === 'num' && !(Number.isFinite(q.answer) && q.tolerance >= 0)) errors.push(`${w}: jawaban/toleransi angka tidak valid`);
     if (!q.explain) errors.push(`${w}: pembahasan kosong`);
     if (!STEM[q.stem]) errors.push(`${w}: label STEM (S/T/E/M) wajib diisi`);
