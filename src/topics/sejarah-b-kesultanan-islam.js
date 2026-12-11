@@ -1,3 +1,5 @@
+import { fig } from '../lib/figures.js';
+
 export default {
   id: 'sejarah-kesultanan-islam',
   subject: 'sejarah',
@@ -14,9 +16,11 @@ export default {
 
     <h2>Demak dan Walisongo</h2>
     <p>Di Jawa, <strong>Kesultanan Demak</strong> berdiri pada akhir abad ke-15 dengan raja pertama <strong>Raden Patah</strong>. Penyebaran Islam di Jawa dikenal lewat <strong>Walisongo</strong> (sembilan wali). Mereka memakai budaya setempat: Sunan Kalijaga berdakwah lewat <strong>wayang</strong> dan tembang, Sunan Bonang lewat gamelan. <strong>Masjid Agung Demak</strong> konon dibangun bersama para wali; salah satu tiangnya disebut <em>saka tatal</em> karena tersusun dari serpihan kayu.</p>
+    ${fig('demak', 'Masjid Agung Demak, salah satu masjid tertua di Jawa, dengan atap tumpang bersusun tiga.')}
 
     <h2>Aceh, sang serambi Mekah</h2>
     <p>Setelah Portugis merebut Malaka pada 1511, banyak pedagang Muslim pindah ke <strong>Aceh</strong>. Kesultanan Aceh mencapai puncak kejayaan di bawah <strong>Sultan Iskandar Muda (1607–1636)</strong>. Aceh menguasai perdagangan <strong>lada</strong> dan menjalin hubungan dengan Kesultanan Utsmani di Turki.</p>
+    ${fig('baiturrahman', 'Masjid Raya Baiturrahman di Banda Aceh, sekitar 1905. Foto C.J. Kleingrothe.')}
 
     <h2>Maluku dan Makassar melawan penjajah</h2>
     <p>Rempah-rempah Maluku (cengkih dan pala) diperebutkan bangsa Eropa. <strong>Sultan Baabullah</strong> dari Ternate berhasil <strong>mengusir Portugis</strong> dari Ternate pada 1575. Di Sulawesi Selatan, <strong>Kesultanan Gowa-Tallo</strong> menjadi pelabuhan bebas yang ramai di Makassar. <strong>Sultan Hasanuddin</strong> menentang monopoli dagang VOC dengan gigih sehingga dijuluki <strong>“Ayam Jantan dari Timur”</strong>. Setelah perang panjang, Gowa terpaksa menandatangani <strong>Perjanjian Bongaya (1667)</strong> yang sangat merugikan.</p>

@@ -1,3 +1,5 @@
+import { fig, pair } from '../lib/figures.js';
+
 export default {
   id: 'sejarah-ekonomi-dunia',
   subject: 'sejarah',
@@ -11,9 +13,11 @@ export default {
   article: `
     <h2>Depresi Besar</h2>
     <p>Pada Oktober <strong>1929</strong>, harga saham di bursa New York anjlok. Bank-bank bangkrut, pabrik tutup, dan di Amerika seperempat pekerja kehilangan pekerjaan. Krisis ini menyebar ke seluruh dunia dan disebut <strong>Depresi Besar</strong> (Malaise). Di Hindia Belanda, harga gula dan karet jatuh sehingga petani dan buruh perkebunan sangat menderita.</p>
+    ${pair(fig('wallstreet', 'Kerumunan di depan Bursa Efek New York saat saham anjlok, Oktober 1929.'), fig('migrant', '“Migrant Mother”: ibu pekerja tani miskin di California pada masa Depresi Besar. Foto Dorothea Lange, 1936.'))}
 
     <h2>Menata dunia setelah perang</h2>
     <p>Agar krisis seperti itu tidak terulang, wakil 44 negara bertemu di <strong>Bretton Woods</strong>, Amerika, pada <strong>1944</strong>. Mereka mendirikan <strong>IMF</strong> (Dana Moneter Internasional) untuk menjaga kestabilan mata uang dan <strong>Bank Dunia</strong> untuk membiayai pembangunan. Nilai dolar Amerika dikaitkan dengan emas, dan mata uang lain dikaitkan dengan dolar.</p>
+    ${fig('brettonwoods', 'Gold Room di Hotel Mount Washington, Bretton Woods, tempat perjanjian 1944 ditandatangani.')}
     <p>Eropa yang hancur akibat Perang Dunia II dibangun kembali lewat <strong>Marshall Plan (1948)</strong>, bantuan Amerika senilai sekitar 13 miliar dolar. Dalam beberapa tahun, ekonomi Eropa Barat pulih dengan cepat.</p>
 
     <h2>Minyak dan kerja sama kawasan</h2>

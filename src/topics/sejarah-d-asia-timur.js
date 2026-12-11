@@ -1,3 +1,5 @@
+import { fig } from '../lib/figures.js';
+
 export default {
   id: 'sejarah-asia-timur',
   subject: 'sejarah',
@@ -12,14 +14,17 @@ export default {
     <h2>Tiongkok dan Perang Candu</h2>
     <p>Pada awal abad ke-19, Inggris membeli banyak teh dan sutra dari Tiongkok, tetapi Tiongkok tidak mau membeli barang Inggris. Untuk menyeimbangkan dagang, pedagang Inggris menyelundupkan <strong>candu (opium)</strong> dari India. Jutaan orang Tiongkok kecanduan. Ketika pejabat Tiongkok Lin Zexu memusnahkan candu, Inggris menyerang. Inilah <strong>Perang Candu (1839–1842)</strong>.</p>
     <p>Tiongkok kalah dan dipaksa menandatangani <strong>Perjanjian Nanjing (1842)</strong>: membuka pelabuhan bagi pedagang asing dan menyerahkan <strong>Hong Kong</strong> kepada Inggris. Hong Kong baru dikembalikan pada 1997. Orang Tiongkok menyebut masa ini “abad penghinaan”.</p>
+    ${fig('nemesis', 'Kapal uap besi Inggris Nemesis menghancurkan kapal-kapal perang Tiongkok, 1841. Lukisan Edward Duncan (1843).')}
 
     <h2>Jepang memilih modernisasi</h2>
     <p>Jepang selama lebih dari 200 tahun menutup diri dari dunia luar. Pada 1853, kapal perang Amerika pimpinan Komodor <strong>Matthew Perry</strong> datang dan memaksa Jepang membuka pelabuhan. Melihat nasib Tiongkok, para pemimpin muda Jepang memutuskan belajar dari Barat secepat mungkin.</p>
+    ${fig('perry', 'Cetakan kayu Jepang tahun 1854 yang menggambarkan kapal-kapal hitam dan Komodor Perry.')}
     <p>Pada <strong>1868</strong> kekuasaan dikembalikan kepada Kaisar dalam peristiwa <strong>Restorasi Meiji</strong>. Jepang mengirim pelajar ke Eropa dan Amerika, membangun rel kereta, pabrik, sekolah wajib, serta tentara modern. Hanya dalam 40 tahun, Jepang mengalahkan Rusia dalam perang 1904–1905, kemenangan pertama negara Asia atas kekuatan Eropa di zaman modern.</p>
     <div class="fact"><strong>Tahukah kamu?</strong> Kemenangan Jepang atas Rusia ikut membangkitkan semangat kaum terpelajar di Hindia Belanda bahwa bangsa Asia juga mampu maju.</div>
 
     <h2>Revolusi Xinhai dan Tiongkok baru</h2>
     <p>Dinasti Qing yang lemah akhirnya digulingkan oleh <strong>Revolusi Xinhai (1911)</strong>. Tokohnya, <strong>Sun Yat-sen</strong>, dikenal sebagai Bapak Tiongkok Modern. Pada 1912 berdiri <strong>Republik Tiongkok</strong>, mengakhiri lebih dari 2.000 tahun pemerintahan kaisar. Setelah perang saudara panjang, <strong>Mao Zedong</strong> memproklamasikan Republik Rakyat Tiongkok pada 1949.</p>
+    ${fig('sunyatsen', 'Sun Yat-sen di Guangzhou, 1924.')}
     <p>Semenanjung Korea yang dijajah Jepang sejak 1910 dibagi dua setelah 1945. <strong>Perang Korea (1950–1953)</strong> berakhir dengan gencatan senjata, dan Korea Utara serta Korea Selatan masih terpisah sampai sekarang.</p>`,
   questions: [
     { type: 'mcq', kind: 'Pemahaman bacaan', prompt: 'Apa pemicu utama Perang Candu?', options: ['Tiongkok menyerang India', 'Inggris menyelundupkan candu ke Tiongkok dan Tiongkok memusnahkannya', 'Jepang menyerang Tiongkok', 'Perebutan Korea'], answer: 1, explain: 'Inggris membalas ketika Lin Zexu memusnahkan candu selundupan.' },
