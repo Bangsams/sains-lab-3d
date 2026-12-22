@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "functions": {
+    "api/journal-summary.js": { "maxDuration": 300 },
+    "api/journal-pdf.js": { "maxDuration": 60 }
+  },
   "headers": [
     { "source": "/src/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] }
   ]

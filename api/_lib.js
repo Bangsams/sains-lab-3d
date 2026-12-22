@@ -26,13 +26,13 @@ export function json(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-export async function readBody(req) {
+export async function readBody(req, max = 256 * 1024) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') return JSON.parse(req.body || '{}');
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 256 * 1024) throw new Error('Body terlalu besar');
+    if (raw.length > max) throw new Error('Body terlalu besar');
   }
   return raw ? JSON.parse(raw) : {};
 }
@@ -91,6 +91,24 @@ export async function saveRecord(sub, record) {
   if (useMemory()) { memory.set(sub, structuredClone(record)); return; }
   const { put } = await import('@vercel/blob');
   await put(pathFor(sub), JSON.stringify(record), {
+    access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60,
+  });
+}
+
+// ---------- berkas JSON privat lain (ringkasan jurnal, kuota harian) ----------
+export const hashId = (text) => createHash('sha256').update(String(text)).digest('hex');
+export const userKey = (sub) => createHmac('sha256', secret()).update(String(sub)).digest('hex').slice(0, 32);
+export async function loadJson(path) {
+  if (useMemory()) return structuredClone(memory.get(path) ?? null);
+  const { get } = await import('@vercel/blob');
+  const res = await get(path, { access: 'private', useCache: false });
+  if (!res || res.statusCode !== 200) return null;
+  try { return JSON.parse(await new Response(res.stream).text()); } catch { return null; }
+}
+export async function saveJson(path, data) {
+  if (useMemory()) { memory.set(path, structuredClone(data)); return; }
+  const { put } = await import('@vercel/blob');
+  await put(path, JSON.stringify(data), {
     access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60,
   });
 }

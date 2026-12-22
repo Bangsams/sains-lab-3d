@@ -2,6 +2,8 @@ import { Stage } from './lib/engine.js';
 import { mountIde } from './lib/ide.js';
 import { mountWiring } from './lib/wiring.js';
 import { account, initAccount, isSolved, recordAnswer, logout, mountGoogleButton } from './lib/account.js';
+import { mountCalc } from './lib/calc.js';
+import { formulasFor } from './lib/formula-map.js';
 import { TOPICS, SUBJECTS, TAGS, GROUPS, STEM } from './topics/index.js';
 // Kunci penyimpanan progres soal: topik yang soalnya disusun ulang memakai progressKey baru.
 const pk = (t) => t.progressKey || t.id;
@@ -32,10 +34,25 @@ const filter = { tag: 'all', q: '' };
 let current = null;
 let params = {};
 
+// Menu AI Journal dimuat hanya saat dibuka, supaya beranda tetap ringan.
+let closeReader = null;
+function openJournal(id) {
+  current = null;
+  if (stage) stage.paused = true;
+  app.innerHTML = '<p class="empty">Membuka AI Journal…</p>';
+  import('./journal.js').then((m) => {
+    if (location.hash.slice(1) !== id) return;
+    closeReader = m.closeReader;
+    if (id === 'jurnal') m.renderSearch(app); else m.renderReader(app);
+  }).catch(() => { app.innerHTML = '<p class="banner" role="alert">AI Journal gagal dimuat. Periksa koneksi lalu muat ulang halaman.</p>'; });
+}
+
 function route() {
   closeMenus();
   if (account.mode === 'login') return renderLogin();
   const id = location.hash.slice(1);
+  closeReader?.();
+  if (id === 'jurnal' || id === 'jurnal-baca') return openJournal(id);
   if (id === 'riwayat') return renderHistory();
   const topic = TOPICS.find((t) => t.id === id);
   if (topic) (topic.reading ? renderReading(topic) : renderTopic(topic)); else renderHome();
@@ -48,8 +65,9 @@ function renderHeader() {
   const user = account.user;
   nav.innerHTML = `
     ${account.mode === 'login' ? '' : `
+    <a class="menu-btn journal-link" href="#jurnal">AI Journal</a>
     <div class="menu">
-      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="learn-menu">Menu belajar <span aria-hidden="true">▾</span></button>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="learn-menu"><span>Menu<span class="long"> belajar</span></span> <span aria-hidden="true">▾</span></button>
       <div class="menu-pop learn-pop" id="learn-menu" hidden>
         ${GROUPS.map((g) => `
           <details class="menu-group">
@@ -74,7 +92,7 @@ function renderHeader() {
         <button type="button" data-act="logout">Keluar</button>
       </div>
     </div>` : account.mode === 'guest' ? '<span class="guest-tag" title="' + esc(account.reason) + '">Mode tamu</span>' : ''}`;
-  nav.querySelectorAll('.menu-btn').forEach((b) => b.addEventListener('click', (e) => {
+  nav.querySelectorAll('button.menu-btn').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const pop = $('#' + b.getAttribute('aria-controls'));
     const open = pop.hidden;
@@ -88,7 +106,7 @@ function renderHeader() {
 }
 function closeMenus() {
   document.querySelectorAll('.menu-pop').forEach((p) => { p.hidden = true; });
-  document.querySelectorAll('.menu-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  document.querySelectorAll('button.menu-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
 }
 document.addEventListener('click', closeMenus);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
@@ -140,11 +158,11 @@ function renderHome() {
     </section>
     ${ui.seenNews === NEWS ? '' : `
     <section class="news" aria-label="Yang baru">
-      <div><p class="news-title">✨ Yang baru: 20 studi kasus & bacaan baru, progres lama direset</p>
+      <div><p class="news-title">✨ Yang baru: AI Journal, rumus acuan, dan kalkulator</p>
         <ul>
-          <li><strong>Teknik Industri:</strong> Ergonomi angkat NIOSH, NPV & payback, Lokasi gudang (pusat gravitasi), Keandalan seri–paralel, Program linear, Kurva belajar, Hukum Little, Penyusutan aset, MRP & BOM.</li>
-          <li><strong>Teknik Listrik:</strong> Kapasitor (lampu kilat & AED), Faktor daya 3 fasa di pabrik, PLTA bendungan. Lab Rangkaian tetap ada.</li>
-          <li><strong>Sejarah Dunia:</strong> Kerajaan awal Nusantara, Kesultanan Islam, Utsmani & Mughal, Asia Timur, Amerika Latin & Afrika, Penemuan sains, Pergerakan nasional, Ekonomi dunia.</li>
+          <li><a href="#jurnal"><strong>AI Journal</strong></a>: cari jurnal nasional (SINTA) dan internasional, baca dan unduh PDF aslinya, lalu ringkas dengan AI. Poin ringkasan menyorot kalimat aslinya di PDF.</li>
+          <li><strong>Rumus acuan</strong> tampil di samping setiap soal hitungan, beserta arti simbolnya.</li>
+          <li><strong>Kalkulator</strong> ala Excel di soal yang sama. Hasilnya bisa langsung dipakai sebagai jawaban.</li>
         </ul></div>
       <button type="button" class="ghost sm" id="news-close">Mengerti</button>
     </section>`}
@@ -381,6 +399,20 @@ function equationsHtml(t) {
     </div>`).join('')}</div>`;
 }
 
+// Kolom di samping kanan soal hitungan: rumus untuk soal itu dan kalkulator.
+function helperHtml(ref) {
+  if (!ref) return '';
+  const syms = [...new Map(ref.eqs.flatMap((e) => e.symbols).map((x) => [x[0], x])).values()];
+  return `<aside class="q-side" aria-label="Rumus acuan dan kalkulator">
+    <div class="ref"><p class="ref-title">Rumus untuk soal ini</p>
+      ${[...ref.direct, ...ref.eqs.map((e) => e.f)].map((x) => `<div class="formula">${x}</div>`).join('')}
+      ${syms.length ? `<details><summary>Arti simbol</summary><dl class="symbols">${syms.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b} <span class="sym-unit">${c}</span></dd></div>`).join('')}</dl></details>` : ''}
+      ${ref.rest.length ? `<details><summary>Rumus lain di topik ini</summary>${ref.rest.map((e) => `<div class="formula">${e.f}</div>`).join('')}</details>` : ''}
+    </div>
+    <details class="calc-box"><summary>Kalkulator</summary><div class="calc"></div></details>
+  </aside>`;
+}
+
 function buildControls(t) {
   const form = $('#controls');
   form.innerHTML = t.params.map((p) => {
@@ -438,7 +470,7 @@ const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 const clozeParts = (q) => q.text.split(/\[\[(.+?)\]\]/g);
 const LETTER = 'ABCDEFGH';
 // Naikkan setiap ada pembaruan konten agar kotak "Yang baru" muncul lagi.
-const NEWS = 6;
+const NEWS = 7;
 const NEWTYPES = ['fill', 'group', 'cloze', 'sim', 'order', 'match', 'tf', 'multi'];
 const QICON = { fill: '✍️', group: '🗂️', cloze: '🧩', sim: '🎯', order: '🔢', match: '🔗', tf: '✅', multi: '☑️' };
 // Acakan tetap (bukan Math.random) agar urutan pilihan sama setiap kali soal dibuka.
@@ -596,18 +628,19 @@ function buildQuiz(t) {
       box.innerHTML = `${toggle}<div class="all-done"><p class="all-done-big">🎉 Semua soal di sini sudah kamu kerjakan.</p><p class="note">${doneN}/${all.length} soal benar. Hapus centang di atas untuk melihat soal yang sudah dikerjakan, atau lanjut ke topik lain.</p></div>`;
       bindToggle(); return;
     }
-    const i = cur, q = t.questions[i], pos = shown.indexOf(i);
+    const i = cur, q = t.questions[i], pos = shown.indexOf(i), ref = formulasFor(t, i);
     box.innerHTML = `${toggle}
       <div class="qbar"><div class="qdots" role="group" aria-label="Pilih soal">${shown.map((k) => `<button type="button" class="qdot${k === i ? ' on' : ''}${solved(t, k) ? ' ok' : ''}" data-j="${k}" aria-current="${k === i}" title="${QTYPES[t.questions[k].type]}" aria-label="Soal ${k + 1}, ${QTYPES[t.questions[k].type]}${solved(t, k) ? ', sudah benar' : ''}">${solved(t, k) ? '✓' : k + 1}</button>`).join('')}</div>
         <span class="qscore"></span></div>
       <div class="qprog"><span></span></div>
-      <article class="q" data-stem="${q.stem}">
+      <article class="q${ref ? ' calcq' : ''}" data-stem="${q.stem}">
         <div class="q-head"><span class="q-no">Soal ${i + 1}/${all.length}</span>${q.stem ? `<span class="stem-badge" data-stem="${q.stem}" title="${STEM[q.stem].name}">${q.stem}</span>` : ''}<span class="kind">${esc(q.kind)}</span><span class="qtype">${QTYPES[q.type]}</span>${solved(t, i) ? '<span class="ok-badge">✓ Benar</span>' : ''}
           ${t.reading ? '' : '<button type="button" class="chip-btn show3d" title="Atur model 3D sesuai soal ini">◈ Lihat di 3D</button>'}</div>
-        <p class="q-prompt">${esc(q.prompt)}</p>
-        ${q.hint ? `<details class="hint"><summary>Petunjuk</summary><p>${esc(q.hint)}</p></details>` : ''}
-        <form class="answer" autocomplete="off">${answerBody(q, i, t)}<button type="submit" class="primary">Periksa</button></form>
-        <div class="feedback" aria-live="polite" hidden></div>
+        <div class="q-ask"><p class="q-prompt">${esc(q.prompt)}</p>
+        ${q.hint ? `<details class="hint"><summary>Petunjuk</summary><p>${esc(q.hint)}</p></details>` : ''}</div>
+        ${helperHtml(ref)}
+        <div class="q-do"><form class="answer" autocomplete="off">${answerBody(q, i, t)}<button type="submit" class="primary">Periksa</button></form>
+        <div class="feedback" aria-live="polite" hidden></div></div>
       </article>
       <div class="qnav"><button type="button" class="ghost sm" data-step="-1"${pos <= 0 ? ' disabled' : ''}>← Sebelumnya</button><button type="button" class="ghost sm" data-step="1"${pos >= shown.length - 1 ? ' disabled' : ''}>Berikutnya →</button></div>`;
     bar(); bindToggle();
@@ -618,6 +651,13 @@ function buildQuiz(t) {
     const show3d = $('.show3d', box);
     if (show3d) show3d.onclick = () => { setParams(q.preset || {}); $('#stage-slot').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
     const f = $('.answer', box), fb = $('.feedback', box), art = $('.q', box);
+    if (ref) {
+      const inp = q.type === 'num' ? $('.num input', f) : null, d = $('.calc-box', art);
+      mountCalc($('.calc', art), { onUse: inp && ((v) => { inp.value = v; clear(); inp.focus({ preventScroll: true }); f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }) });
+      // Di layar lebar kalkulator langsung terbuka; di HP dibuka dengan satu ketukan dan pilihan itu diingat.
+      d.open = ui.calc ?? matchMedia('(min-width: 901px)').matches;
+      $('summary', d).onclick = () => { ui.calc = !d.open; saveUi(); };
+    }
     const clear = () => f.querySelectorAll('.right, .wrong').forEach((x) => x.classList.remove('right', 'wrong'));
     // menyentuh soal langsung menyesuaikan model 3D dengan kondisi soal
     if (!t.reading) f.addEventListener('focusin', () => setParams(q.preset || {}), { once: true });

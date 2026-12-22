@@ -113,3 +113,20 @@ Lalu daftarkan di `src/topics/index.js` dan jalankan `npm run check`. Fungsi ban
 ## Catatan
 
 Angka memakai model yang disederhanakan untuk pembelajaran (misalnya faktor emisi jaringan 0,85 kg CO₂/kWh dan nilai kalor bawah bahan bakar). Progres soal disimpan per akun Google (atau di `localStorage` saat mode tamu).
+
+## AI Journal (`#jurnal`)
+
+- Pencarian memakai data terbuka OpenAlex langsung dari peramban, dengan DOAJ sebagai cadangan. **Nasional** = jurnal terbitan Indonesia yang terakreditasi SINTA 1–6. **Internasional** = terbitan luar Indonesia yang ada di DOAJ atau daftar jurnal Norwegia/Finlandia.
+- `api/journal-pdf.js` mengambil PDF dari situs jurnal (login wajib, maksimal 40 MB, hanya berkas PDF, alamat jaringan internal ditolak). Penerbit yang menolak pengambilan otomatis dibuka di situsnya, lalu PDF bisa dibuka lewat tombol "Buka PDF".
+- `api/journal-summary.js` meringkas dengan Claude (`claude-opus-5-6`). Setiap poin membawa kutipan persis; `src/lib/pdf-view.js` mencarinya di PDF untuk distabilo dan memberi tanda bila tidak ditemukan. Jurnal yang sama tidak ditagih dua kali.
+- Tanpa kunci API, pengguna bisa menyalin perintah ke claude.ai lalu menempel jawabannya.
+
+| Variabel | Wajib | Isi |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | untuk ringkasan otomatis | Kunci dari Claude Console. Isi di Vercel → Settings → Environment Variables, lalu redeploy. Jangan ditulis di kode. |
+| `AI_DAILY_LIMIT` | tidak | Batas ringkasan per akun per hari (bawaan 15). |
+| `AI_ALLOWED_EMAILS` | tidak | Daftar email yang boleh memakai ringkasan AI, dipisah koma. Kosong = semua akun yang login. |
+
+## Rumus acuan & kalkulator
+
+Setiap soal `num` wajib punya rumus acuan di `src/lib/formula-map.js` (diperiksa `npm run check`). Kalkulator ada di `src/lib/calc.js` dan diuji `scripts/check-calc.mjs`.

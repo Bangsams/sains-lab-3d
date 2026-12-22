@@ -1,5 +1,6 @@
 // Pemeriksaan struktur semua topik. Jalankan: npm run check
 // three.js tidak dimuat; hanya data dan fungsi compute yang diuji.
+import { FORMULA_MAP } from '../src/lib/formula-map.js';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import FIGS from '../src/lib/figures-data.js';
 import { build } from 'esbuild';
@@ -111,6 +112,13 @@ for (const t of TOPICS) {
 }
 Object.keys(SUBJECTS).forEach((k) => GROUPS.some((g) => g.subjects.includes(k)) || errors.push(`bidang ${k} belum masuk GROUPS`));
 TOPICS.filter((t) => !t.reading).forEach((t) => { const have = new Set(t.questions.map((q) => q.stem)); ['S', 'T', 'E', 'M'].forEach((k) => have.has(k) || errors.push(`[${t.id}] belum punya soal ${STEM[k].name}`)); });
+// Setiap soal isian angka wajib punya rumus acuan, dan setiap acuan harus menunjuk rumus yang ada.
+TOPICS.forEach((t) => t.questions.forEach((q, i) => { if (q.type === 'num' && !FORMULA_MAP[t.id]?.[i]) errors.push(`[${t.id}] soal ${i + 1}: rumus acuan belum ada di formula-map.js`); }));
+for (const [id, m] of Object.entries(FORMULA_MAP)) {
+  const t = TOPICS.find((x) => x.id === id);
+  if (!t) { errors.push(`formula-map: topik ${id} tidak ada`); continue; }
+  for (const [i, ref] of Object.entries(m)) if (!t.questions[i] || !ref.length || ref.some((x) => typeof x === 'number' && !t.equations[x])) errors.push(`formula-map: ${id} soal ${Number(i) + 1} tidak valid`);
+}
 for (const [k, f] of Object.entries(FIGS)) {
   if (!existsSync(f.src)) errors.push(`gambar sejarah ${k}: file ${f.src} tidak ada`);
   if (!f.license || !f.page) errors.push(`gambar sejarah ${k}: lisensi dan sumber wajib diisi`);
